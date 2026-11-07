@@ -5,7 +5,7 @@ The frontend is a React and TypeScript client built with Vite. It provides authe
 ## Setup
 
 ```bash
-npm ci
+npm i
 ```
 
 Create `.env.local`:

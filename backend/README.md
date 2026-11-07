@@ -5,7 +5,7 @@ The backend is a Node.js and Express API. It validates Supabase users, retrieves
 ## Setup
 
 ```bash
-npm ci
+npm i
 ```
 
 Create `.env.local`:

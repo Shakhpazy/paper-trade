@@ -25,10 +25,10 @@ Install dependencies in both directories:
 
 ```bash
 cd frontend
-npm ci
+npm i
 
 cd ../backend
-npm ci
+npm i
 ```
 
 Create `frontend/.env.local`:
