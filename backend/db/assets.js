@@ -9,6 +9,16 @@ async function getAssets() {
     return assets
 }
 
+async function getAssetById(assetId) {
+    const result = await sql`
+        SELECT *
+        FROM assets
+        WHERE id = ${assetId}
+    `
+
+    return result[0] ?? null
+}
+
 async function updateAssetPrice(symbol, price, timestamp) {
     const result = await sql`
         UPDATE assets
@@ -23,4 +33,4 @@ async function updateAssetPrice(symbol, price, timestamp) {
     return result[0] ?? null;
 }
 
-export { getAssets, updateAssetPrice };
+export { getAssets, getAssetById, updateAssetPrice };
