@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 export type Asset = {
-  id: string;
+  id: number;
   symbol: string;
   name: string;
   asset_type: "STOCK" | "CRYPTO";

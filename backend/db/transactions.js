@@ -1,5 +1,28 @@
 import sql from "../config/database.js"
 
+async function getTransactions(userId) {
+    const transactions = await sql`
+        SELECT
+            transactions.id,
+            transactions.asset_id,
+            transactions.type,
+            transactions.quantity,
+            transactions.price_per_unit,
+            transactions.total_amount,
+            transactions.realized_pnl,
+            transactions.created_at,
+            assets.symbol,
+            assets.name,
+            assets.logo_url
+        FROM transactions
+        JOIN assets ON transactions.asset_id = assets.id
+        WHERE transactions.user_id = ${userId}
+        ORDER BY transactions.created_at DESC
+    `
+
+    return transactions
+}
+
 async function createOrder(userId, assetId, type, quantity, price) {
     return sql.begin(async (transaction) => {
         const accounts = await transaction`
@@ -127,4 +150,4 @@ async function createOrder(userId, assetId, type, quantity, price) {
     })
 }
 
-export { createOrder }
+export { getTransactions, createOrder }

@@ -1,7 +1,22 @@
 import { Router } from "express";
 import { getAllAccounts, createNewAccount, updateAccount, getAccountCash} from "../db/account.js"
+import { requireAuth } from "../middleware/auth.js"
 
 const router = Router()
+
+router.get("/account", requireAuth, async (req, res) => {
+    try {
+        const result = await getAccountCash(req.user.id)
+
+        if (!result) {
+            return res.status(404).json({ error: "Account not found" })
+        }
+
+        res.json(result)
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch account" })
+    }
+})
 
 router.get("/accounts", async (req, res) => {
     try {

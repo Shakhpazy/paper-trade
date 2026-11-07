@@ -2,7 +2,7 @@ import WebSocket from "ws";
 
 const latestPrices = new Map();
 
-const dev = true;
+const dev = false; // Set to true to use the Alpaca paper trading environment
 const ws = dev
     ? "wss://stream.data.alpaca.markets/v2/test"
     : "wss://stream.data.alpaca.markets/v2/iex";

@@ -1,10 +1,41 @@
 import { Router } from "express"
 import { getAssetById } from "../db/assets.js"
-import { createOrder } from "../db/transactions.js"
+import { getHoldings } from "../db/holdings.js"
+import { getTransactions, createOrder } from "../db/transactions.js"
 import { requireAuth } from "../middleware/auth.js"
 import { latestPrices } from "../services/stockStream.js"
 
 const router = Router()
+
+router.get("/holdings", requireAuth, async (req, res) => {
+    try {
+        const holdings = await getHoldings(req.user.id)
+        const result = holdings.map((holding) => {
+            const livePrice = latestPrices.get(holding.symbol)
+
+            return {
+                ...holding,
+                last_price: livePrice?.price ?? holding.last_price,
+                last_price_at: livePrice?.timestamp ?? holding.last_price_at
+            }
+        })
+
+        res.json(result)
+    } catch (error) {
+        console.error("Failed to retrieve holdings:", error)
+        res.status(500).json({ error: "Failed to retrieve holdings" })
+    }
+})
+
+router.get("/transactions", requireAuth, async (req, res) => {
+    try {
+        const transactions = await getTransactions(req.user.id)
+        res.json(transactions)
+    } catch (error) {
+        console.error("Failed to retrieve transactions:", error)
+        res.status(500).json({ error: "Failed to retrieve transactions" })
+    }
+})
 
 router.post("/orders", requireAuth, async (req, res) => {
     const assetId = Number(req.body.assetId)

@@ -1,18 +1,55 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Asset } from "@/hooks/useLiveAssets";
+import { placeOrder } from "@/hooks/tradeData";
 
 type TradeOrderFormProps = {
   asset: Asset;
 };
 
 export function TradeOrderForm({ asset }: TradeOrderFormProps) {
-  const [side, setSide] = useState("buy");
+  const queryClient = useQueryClient();
+  const [side, setSide] = useState<"BUY" | "SELL">("BUY");
   const [quantity, setQuantity] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const price = Number(asset.last_price);
   const total = Number(quantity) * price;
+
+  async function handleOrder() {
+    const orderQuantity = Number(quantity);
+
+    if (!Number.isFinite(orderQuantity) || orderQuantity <= 0) {
+      setError("Enter a quantity greater than zero.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await placeOrder({
+        assetId: asset.id,
+        type: side,
+        quantity: orderQuantity,
+      });
+
+      setQuantity("");
+      setMessage(`${side === "BUY" ? "Bought" : "Sold"} ${orderQuantity} ${asset.symbol}.`);
+      await queryClient.invalidateQueries({ queryKey: ["account-cash"] });
+      await queryClient.invalidateQueries({ queryKey: ["holdings"] });
+      await queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    } catch (orderError) {
+      setError(orderError instanceof Error ? orderError.message : "Failed to place order");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
@@ -27,16 +64,16 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
       <div className="mt-6 grid grid-cols-2 gap-2">
         <Button
           type="button"
-          variant={side === "buy" ? "default" : "outline"}
-          onClick={() => setSide("buy")}
+          variant={side === "BUY" ? "default" : "outline"}
+          onClick={() => setSide("BUY")}
           className="h-10"
         >
           Buy
         </Button>
         <Button
           type="button"
-          variant={side === "sell" ? "destructive" : "outline"}
-          onClick={() => setSide("sell")}
+          variant={side === "SELL" ? "destructive" : "outline"}
+          onClick={() => setSide("SELL")}
           className="h-10"
         >
           Sell
@@ -48,6 +85,8 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
         <Input
           id="quantity"
           type="number"
+          min="0"
+          step="any"
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
           placeholder="0"
@@ -60,12 +99,17 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
         <p className="font-semibold">${total.toFixed(2)}</p>
       </div>
 
+      {message && <p className="mb-4 text-sm text-primary">{message}</p>}
+      {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
+
       <Button
         type="button"
-        variant={side === "sell" ? "destructive" : "default"}
+        variant={side === "SELL" ? "destructive" : "default"}
         className="h-10 w-full"
+        onClick={handleOrder}
+        disabled={isSubmitting}
       >
-        {side === "buy" ? "Buy" : "Sell"} {asset.symbol}
+        {isSubmitting ? "Placing order..." : `${side === "BUY" ? "Buy" : "Sell"} ${asset.symbol}`}
       </Button>
     </section>
   );

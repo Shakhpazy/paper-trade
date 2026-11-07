@@ -10,6 +10,7 @@ const BASE = "wss://stream.binance.us:9443";
 const SYMBOL_MAP = {
     BTCUSDT: "BTC",
     ETHUSDT: "ETH",
+    XRPUSDT: "XRP",
 };
 
 function connect() {
