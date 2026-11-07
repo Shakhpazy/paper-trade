@@ -15,6 +15,7 @@ Paper Trade is a full-stack paper-trading application built by Huy Le, Duy Ly, a
 paper-trade/
 |-- frontend/   React client
 |-- backend/    Express API and database queries
+|-- database/   Supabase PostgreSQL schema reference
 |-- README.md
 ```
 
@@ -49,6 +50,8 @@ ALPACA_SECRET_KEY=your_alpaca_secret
 ```
 
 Never commit real environment files or service-role keys.
+
+The database structure is documented in `database/schema.sql`. The application does not execute this file automatically.
 
 ## Run the application
 
