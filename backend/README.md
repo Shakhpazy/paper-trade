@@ -1,109 +1,54 @@
-# PaperTrade Backend
+# Paper Trade Backend
 
-Backend REST API for the M340 Paper Trading application.
+The backend is a Node.js and Express API. It validates Supabase users, retrieves market data, and processes paper trades using PostgreSQL transactions.
 
-## Tech Stack
-
-- Node.js
-- Express.js
-- Supabase PostgreSQL
-- Supabase Auth (JWT)
-
-## Project Structure
-
-```text
-backend/
-├── middleware/       # Authentication and authorization
-├── routes/           # API endpoints
-├── services/         # Business logic and calculations
-├── db/               # Reusable database operations
-├── config/           # Database configuration
-├── app.js            # Express entry point
-├── .env              # Environment variables
-└── package.json
-```
-
-## Getting Started
-
-### 1. Install Dependencies
-
-Navigate to the backend folder and install dependencies:
+## Setup
 
 ```bash
-cd backend
-npm install
+npm ci
 ```
 
-### 2. Configure Environment Variables
-
-Create a `.env` file inside `backend/` and configure your database credentials:
+Create `.env.local`:
 
 ```env
-PORT=3000
+DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
-SUPABASE_PUBLISHABLE_KEY=your_supabase_key
+SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+ALPACA_API_KEY=your_alpaca_key
+ALPACA_SECRET_KEY=your_alpaca_secret
 ```
 
-Never commit `.env` to GitHub.
+Keep database credentials and API secrets in the backend only.
 
-### 3. Start the Server
-
-For development:
-
-```bash
-npm run dev
-```
-
-For normal execution:
+## Run the API
 
 ```bash
 npm start
 ```
 
-The server runs at `http://localhost:3000` by default.
+The API runs at `http://localhost:3000`.
 
-## Backend Architecture
+## Main endpoints
 
-- **Middleware:** Verifies Supabase JWTs and handles authorization.
-- **Routes:** Defines API endpoints and handles HTTP requests/responses.
-- **Services:** Contains business logic such as portfolio calculations and trade validation.
-- **DB:** Contains reusable PostgreSQL queries.
-- **Config:** Manages the database connection.
+Public market data:
 
-### Example Request Flow
+- `GET /api/assets`
+- `GET /api/assets/live`
+- `GET /api/assets/live/:symbol`
 
-```text
-Frontend
-   ↓
-Express Route
-   ↓
-Service
-   ↓
-DB Function
-   ↓
-Supabase PostgreSQL
+Authenticated user data:
+
+- `GET /api/account`
+- `POST /api/account`
+- `GET /api/holdings`
+- `GET /api/transactions`
+- `POST /api/orders`
+- `GET /api/users`
+
+Protected requests require this header:
+
+```http
+Authorization: Bearer <supabase_access_token>
 ```
 
-Protected requests pass through authentication middleware before reaching their route handlers.
-
-## Main API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/portfolio/summary` | Portfolio summary |
-| GET | `/api/portfolio/holdings` | Current holdings |
-| GET | `/api/portfolio/history` | Portfolio value history |
-| GET | `/api/assets/search` | Search assets |
-| GET | `/api/assets/:id` | Asset details |
-| POST | `/api/orders` | Buy or sell assets |
-| GET | `/api/transactions` | Transaction history |
-| GET | `/api/watchlist` | User watchlist |
-| POST | `/api/watchlist` | Add to watchlist |
-| DELETE | `/api/watchlist/:assetId` | Remove from watchlist |
-| POST | `/api/ai/analyze` | AI portfolio analysis |
-
-## Authentication
-
-Supabase Auth handles login and signup on the frontend.
-
-Protected API requests send a JWT access token in the `Authorization` header. Express middleware verifies the token and identifies the authenticated user.
+When an order is placed, the backend validates the user, quantity, asset price, cash, and holdings. Cash, holdings, and transaction history are then updated in one database transaction.

@@ -1,60 +1,39 @@
-# PaperTrade Frontend
+# Paper Trade Frontend
 
-The frontend for a paper-trading school project. It uses React, TypeScript, Vite, Tailwind CSS, Shadcn UI, and Supabase authentication.
-
-## Requirements
-
-- Node.js `22.12.0` or newer
-- npm
-- A Supabase project
+The frontend is a React and TypeScript client built with Vite. It provides authentication screens, dashboard navigation, live asset prices, trading controls, portfolio holdings, and transaction history.
 
 ## Setup
 
-Run all commands from the `frontend` directory:
-
 ```bash
-cd frontend
 npm ci
 ```
 
-Create a `.env` file inside `frontend`:
+Create `.env.local`:
 
 ```env
-VITE_SUPABASE_URL=your-supabase-url
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+VITE_BACKEND_API=http://localhost:3000
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
 
-Do not commit `.env` or place a Supabase service-role key in the frontend.
+Only use the Supabase publishable key in the frontend.
 
-## Run the project
+## Commands
 
 ```bash
-npm run dev
+npm run dev      # Start the development server
+npm run lint     # Run ESLint
+npm run build    # Type-check and build the app
+npm run preview  # Preview the production build
 ```
 
-Open the URL shown by Vite, usually `http://localhost:5173`.
+## Main routes
 
-If PowerShell blocks npm scripts, use:
+- `/login` and `/signup` - Authentication
+- `/dashboard` - Account overview
+- `/trade` - Live assets
+- `/trade/:ticker` - Chart and order form
+- `/portfolio` - Cash, holdings, and profit or loss
+- `/history` - Completed transactions
 
-```powershell
-npm.cmd run dev
-```
-
-## Check the project
-
-```bash
-npm run lint
-npm run build
-npm run preview
-```
-
-## Routes
-
-- `/login` – Sign in
-- `/signup` – Create an account
-- `/dashboard` – Account overview
-- `/portfolio` – Portfolio
-- `/trade` – Place paper trades
-- `/history` – Trading history
-
-The dashboard routes require a signed-in Supabase user.
+Private API requests send the current Supabase access token to the backend.
