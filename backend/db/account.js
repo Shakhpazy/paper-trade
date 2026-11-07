@@ -2,12 +2,13 @@ import sql from "../config/database.js";
 const STARTINGCASH = 10000 
 
 
-async function getAllAccounts() {
-    const accounts = await sql`
-    SELECT * 
+async function getAccount(userId) {
+    const result = await sql`
+    SELECT *
     FROM accounts
+    WHERE user_id = ${userId}
     `
-    return accounts
+    return result[0] ?? null
 }
 
 async function createNewAccount(userId) {
@@ -40,4 +41,4 @@ async function getAccountCash(userId) {
     return result[0]
 }
 
-export { getAllAccounts, createNewAccount, updateAccount, getAccountCash }
+export { getAccount, createNewAccount, updateAccount, getAccountCash }

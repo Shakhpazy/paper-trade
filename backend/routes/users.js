@@ -1,19 +1,22 @@
 import { Router } from "express";
-import { getAllUsers } from "../db/users.js";
+import { getUserById } from "../db/users.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
+router.use(requireAuth)
 
 router.get('/users', async (req, res) => {
     try {
-        const users = await getAllUsers();
-        res.json(users);
+        const user = await getUserById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({ error: "User not found" });
+        }
+
+        res.json(user);
     } catch (error) {
-        res.status(500).json({ error: "Failed to fetch users" });
+        res.status(500).json({ error: "Failed to fetch user" });
     }
 })
-
-router.post('/', (req, res) => {
-  res.send('Create user');
-});
 
 export default router

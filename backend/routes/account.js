@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { getAllAccounts, createNewAccount, updateAccount, getAccountCash} from "../db/account.js"
+import { getAccount, createNewAccount, updateAccount, getAccountCash} from "../db/account.js"
 import { requireAuth } from "../middleware/auth.js"
 
 const router = Router()
+router.use(requireAuth)
 
-router.get("/account", requireAuth, async (req, res) => {
+router.get("/account", async (req, res) => {
     try {
         const result = await getAccountCash(req.user.id)
 
@@ -20,8 +21,8 @@ router.get("/account", requireAuth, async (req, res) => {
 
 router.get("/accounts", async (req, res) => {
     try {
-        const result = await getAllAccounts()
-        res.json(result)
+        const account = await getAccount(req.user.id)
+        res.json(account ? [account] : [])
     } catch (error) {
         res.status(500).json({
             error: error.message || "Internal server error"
@@ -30,9 +31,12 @@ router.get("/accounts", async (req, res) => {
 })
 
 router.get("/account/:id", async (req, res) => {
+    if (req.params.id !== req.user.id) {
+        return res.status(403).json({ error: "You cannot access this account" })
+    }
+
     try {
-        const { id } = req.params
-        const result = await getAccountCash(id)
+        const result = await getAccountCash(req.user.id)
         res.json(result)
     } catch (error) {
         res.status(500).json({
@@ -43,8 +47,8 @@ router.get("/account/:id", async (req, res) => {
 
 router.post("/account", async (req, res) => {
     try {
-        const result = await createNewAccount(process.env.TEST_ID)
-        res.json(result)
+        const result = await createNewAccount(req.user.id)
+        res.status(201).json(result)
     } catch (error) {
         console.error(error);
 
@@ -62,7 +66,7 @@ router.post("/account", async (req, res) => {
 
 router.patch("/account", async (req, res) => {
     try {
-        const result = await updateAccount(process.env.TEST_ID, 20000)
+        const result = await updateAccount(req.user.id, 20000)
         res.json(result)
     } catch (error) {
         res.send(error)

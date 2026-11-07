@@ -1,12 +1,13 @@
 import sql from "../config/database.js"
 
-async function getAllUsers() {
-    const users = await sql`
+async function getUserById(userId) {
+    const result = await sql`
     SELECT id, email, created_at
     FROM auth.users
+    WHERE id = ${userId}
     `;
 
-    return users
+    return result[0] ?? null
 }
 
 
@@ -15,4 +16,4 @@ async function getAllUsers() {
 
 
 
-export { getAllUsers }
+export { getUserById }

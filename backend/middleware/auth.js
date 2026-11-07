@@ -20,7 +20,14 @@ async function requireAuth(req, res, next) {
         return res.status(401).json({ error: "Authentication required" })
     }
 
-    const user = await VerifySession(token)
+    let user
+
+    try {
+        user = await VerifySession(token)
+    } catch (error) {
+        console.error("Failed to verify session:", error)
+        return res.status(500).json({ error: "Failed to verify session" })
+    }
 
     if (!user) {
         return res.status(401).json({ error: "Invalid or expired session" })
