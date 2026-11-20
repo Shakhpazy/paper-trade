@@ -1,0 +1,14 @@
+{
+  "name": "ai-agent-service",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "test-groq": "node --env-file=.env test-groq.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.1.0",
+    "groq-sdk": "^0.30.0"
+  }
+}
