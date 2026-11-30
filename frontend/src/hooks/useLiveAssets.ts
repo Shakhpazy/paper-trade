@@ -1,45 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-
-export type Asset = {
-  id: number;
-  symbol: string;
-  name: string;
-  asset_type: "STOCK" | "CRYPTO";
-  logo_url: string;
-  last_price: string | number;
-  last_price_at: string;
-  created_at: string;
-};
-
-export type LivePrice = {
-  symbol: string;
-  last_price: string | number;
-  last_price_at: string;
-};
-
-const apiUrl = import.meta.env.VITE_BACKEND_API;
-
-async function fetchAssets(): Promise<Asset[]> {
-  const response = await fetch(`${apiUrl}/api/assets`);
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch assets");
-  }
-
-  return response.json();
-}
-
-async function fetchLivePrices(): Promise<LivePrice[]> {
-  const response = await fetch(
-    `${apiUrl}/api/assets/live`
-  );
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch live prices");
-  }
-
-  return response.json();
-}
+import { fetchAssets, fetchLivePrices } from "@/services/api";
 
 export function useAssets() {
   return useQuery({

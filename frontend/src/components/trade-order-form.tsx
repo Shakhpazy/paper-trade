@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Asset } from "@/hooks/useLiveAssets";
-import { placeOrder } from "@/hooks/tradeData";
+import type { Asset } from "@/services/api";
+import { placeOrder } from "@/services/api";
 
 type TradeOrderFormProps = {
   asset: Asset;
