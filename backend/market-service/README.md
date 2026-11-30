@@ -34,3 +34,11 @@ Public market data:
 - `GET /api/assets`
 - `GET /api/assets/live`
 - `GET /api/assets/live/:symbol`
+
+## Seed the database
+
+Add the supported assets to a new database. Assets that already exist are skipped.
+
+```bash
+npm run seed
+```

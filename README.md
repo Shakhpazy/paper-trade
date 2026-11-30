@@ -18,7 +18,6 @@ paper-trade/
 |   |-- api-gateway/               Port 3000, forwards /api requests to the services
 |   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
 |   |-- portfolio-service/         Port 4002, users, accounts, orders, holdings, transactions
-|-- database/                      Supabase PostgreSQL schema reference
 |-- package.json                   Root scripts
 |-- README.md
 ```
@@ -63,7 +62,15 @@ SERVICE_API_KEY=your_shared_service_key
 
 Never commit real environment files or service-role keys.
 
-The database structure is documented in `database/schema.sql`. The application does not execute this file automatically.
+The database structure is documented in `backend/market-service/db/schema.sql` (assets) and `backend/portfolio-service/db/schema.sql` (accounts, holdings, transactions, watchlist, snapshots). The application does not execute these files automatically.
+
+To add the supported assets (AAPL, TSLA, NVDA, BTC, ETH, XRP) to a new database, run from the project root:
+
+```bash
+npm run seed
+```
+
+Assets that already exist are skipped, so it is safe to run more than once.
 
 ## Run the application
 
