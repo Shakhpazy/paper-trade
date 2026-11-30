@@ -13,22 +13,21 @@ Paper Trade is a full-stack paper-trading application built by Huy Le, Duy Ly, a
 
 ```text
 paper-trade/
-|-- frontend/   React client
-|-- backend/    Express API and database queries
-|-- database/   Supabase PostgreSQL schema reference
+|-- frontend/                      React client
+|-- backend/
+|   |-- api-gateway/               Port 3000, forwards /api requests to the services
+|   |-- portfolio-service/         Port 4002, Express API and database queries
+|-- database/                      Supabase PostgreSQL schema reference
+|-- package.json                   Root scripts
 |-- README.md
 ```
 
 ## Setup
 
-Install dependencies in both directories:
+Install dependencies in every directory from the project root:
 
 ```bash
-cd frontend
-npm i
-
-cd ../backend
-npm i
+npm run install-all
 ```
 
 Create `frontend/.env.local`:
@@ -39,7 +38,9 @@ VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
 
-Create `backend/.env.local`:
+Create `backend/api-gateway/.env` by copying `backend/api-gateway/.env.example`.
+
+Create `backend/portfolio-service/.env.local`:
 
 ```env
 DATABASE_URL=your_postgres_connection_string
@@ -55,18 +56,10 @@ The database structure is documented in `database/schema.sql`. The application d
 
 ## Run the application
 
-Start the backend:
+Start the API Gateway, the backend service, and the frontend together from the project root:
 
 ```bash
-cd backend
 npm start
-```
-
-Start the frontend in a second terminal:
-
-```bash
-cd frontend
-npm run dev
 ```
 
 Open the Vite URL, usually `http://localhost:5173`.

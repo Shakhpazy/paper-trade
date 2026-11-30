@@ -2,8 +2,8 @@
   "name": "paper-trade",
   "private": true,
   "scripts": {
-    "install-all": "npm install && npm install --prefix backend && npm install --prefix frontend",
-    "start": "concurrently \"npm start --prefix backend\" \"npm run dev --prefix frontend\""
+    "install-all": "npm install && npm install --prefix backend/api-gateway && npm install --prefix backend/portfolio-service && npm install --prefix frontend",
+    "start": "concurrently \"npm start --prefix backend/api-gateway\" \"npm start --prefix backend/portfolio-service\" \"npm run dev --prefix frontend\""
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

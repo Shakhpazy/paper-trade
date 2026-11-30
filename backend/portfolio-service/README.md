@@ -1,4 +1,4 @@
-# Paper Trade Backend
+# Portfolio Service
 
 The backend is a Node.js and Express API. It validates Supabase users, retrieves market data, and processes paper trades using PostgreSQL transactions.
 
@@ -26,7 +26,7 @@ Keep database credentials and API secrets in the backend only.
 npm start
 ```
 
-The API runs at `http://localhost:3000`.
+The service runs at `http://localhost:4002`. The frontend reaches it through the API Gateway at `http://localhost:3000`.
 
 ## Main endpoints
 
