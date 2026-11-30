@@ -23,7 +23,7 @@ async function fetchTransactions(): Promise<Transaction[]> {
   }
 
   const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_API}/api/transactions`,
+    `${import.meta.env.VITE_API_URL}/api/transactions`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

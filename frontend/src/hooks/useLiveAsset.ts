@@ -4,7 +4,7 @@ import {
   type LivePrice,
 } from "@/hooks/useLiveAssets";
 
-const apiUrl = import.meta.env.VITE_BACKEND_API;
+const apiUrl = import.meta.env.VITE_API_URL;
 
 async function fetchLivePrice(symbol: string): Promise<LivePrice> {
   const response = await fetch(`${apiUrl}/api/assets/live/${symbol}`);

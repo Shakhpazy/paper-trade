@@ -23,7 +23,7 @@ async function fetchHoldings(): Promise<Holding[]> {
   }
 
   const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_API}/api/holdings`,
+    `${import.meta.env.VITE_API_URL}/api/holdings`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

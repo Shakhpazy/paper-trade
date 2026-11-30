@@ -18,7 +18,7 @@ export async function placeOrder(order: OrderInput) {
   }
 
   const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_API}/api/orders`,
+    `${import.meta.env.VITE_API_URL}/api/orders`,
     {
       method: "POST",
       headers: {

@@ -17,7 +17,7 @@ export type LivePrice = {
   last_price_at: string;
 };
 
-const apiUrl = import.meta.env.VITE_BACKEND_API;
+const apiUrl = import.meta.env.VITE_API_URL;
 
 async function fetchAssets(): Promise<Asset[]> {
   const response = await fetch(`${apiUrl}/api/assets`);

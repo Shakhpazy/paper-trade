@@ -13,7 +13,7 @@ async function fetchAccountCash(): Promise<CashBalance> {
   }
 
   const response = await fetch(
-    `${import.meta.env.VITE_BACKEND_API}/api/account`,
+    `${import.meta.env.VITE_API_URL}/api/account`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
