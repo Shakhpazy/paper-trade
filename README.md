@@ -16,7 +16,8 @@ paper-trade/
 |-- frontend/                      React client
 |-- backend/
 |   |-- api-gateway/               Port 3000, forwards /api requests to the services
-|   |-- portfolio-service/         Port 4002, Express API and database queries
+|   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
+|   |-- portfolio-service/         Port 4002, users, accounts, orders, holdings, transactions
 |-- database/                      Supabase PostgreSQL schema reference
 |-- package.json                   Root scripts
 |-- README.md
@@ -40,14 +41,20 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 
 Create `backend/api-gateway/.env` by copying `backend/api-gateway/.env.example`.
 
+Create `backend/market-service/.env`:
+
+```env
+DATABASE_URL=your_postgres_connection_string
+ALPACA_API_KEY=your_alpaca_key
+ALPACA_SECRET_KEY=your_alpaca_secret
+```
+
 Create `backend/portfolio-service/.env.local`:
 
 ```env
 DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-ALPACA_API_KEY=your_alpaca_key
-ALPACA_SECRET_KEY=your_alpaca_secret
 ```
 
 Never commit real environment files or service-role keys.

@@ -1,0 +1,33 @@
+# Market Service
+
+The market service is a Node.js and Express API. It streams live stock prices from Alpaca and crypto prices from Binance.US, and saves the latest prices to the database every minute as a fallback.
+
+## Setup
+
+```bash
+npm i
+```
+
+Create `.env`:
+
+```env
+DATABASE_URL=your_postgres_connection_string
+ALPACA_API_KEY=your_alpaca_key
+ALPACA_SECRET_KEY=your_alpaca_secret
+```
+
+## Run the service
+
+```bash
+npm start
+```
+
+The service runs at `http://localhost:4001`. The frontend reaches it through the API Gateway at `http://localhost:3000`.
+
+## Main endpoints
+
+Public market data:
+
+- `GET /api/assets`
+- `GET /api/assets/live`
+- `GET /api/assets/live/:symbol`

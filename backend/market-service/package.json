@@ -1,0 +1,14 @@
+{
+  "name": "market-service",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "postgres": "^4.2.0",
+    "ws": "^8.23.1"
+  }
+}

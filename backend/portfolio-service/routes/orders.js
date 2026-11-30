@@ -3,13 +3,14 @@ import { getAssetById } from "../db/assets.js"
 import { getHoldings } from "../db/holdings.js"
 import { getTransactions, createOrder } from "../db/transactions.js"
 import { requireAuth } from "../middleware/auth.js"
-import { latestPrices } from "../services/stockStream.js"
+import { getLatestPrices } from "../services/marketService.js"
 
 const router = Router()
 
 router.get("/holdings", requireAuth, async (req, res) => {
     try {
         const holdings = await getHoldings(req.user.id)
+        const latestPrices = await getLatestPrices()
         const result = holdings.map((holding) => {
             const livePrice = latestPrices.get(holding.symbol)
 
@@ -61,6 +62,7 @@ router.post("/orders", requireAuth, async (req, res) => {
             return res.status(404).json({ error: "Asset not found" })
         }
 
+        const latestPrices = await getLatestPrices()
         const livePrice = latestPrices.get(asset.symbol)?.price
         const price = Number(livePrice ?? asset.last_price)
 
