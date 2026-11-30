@@ -74,13 +74,24 @@ Assets that already exist are skipped, so it is safe to run more than once.
 
 ## Run the application
 
-Start the API Gateway, the backend service, and the frontend together from the project root:
+Start the API Gateway, the backend services, and the frontend together from the project root:
 
 ```bash
 npm start
 ```
 
 Open the Vite URL, usually `http://localhost:5173`.
+
+## Scripts
+
+Run these from the project root:
+
+| Script | What it does |
+| --- | --- |
+| `npm run install-all` | Installs dependencies in the root, every backend app, and the frontend |
+| `npm start` | Starts the API Gateway, Market Service, Portfolio Service, and frontend together |
+| `npm run seed` | Adds the supported assets to the database |
+| `npm run lint:api` | Checks every `openapi.yaml` file with Redocly |
 
 ## API documentation
 
