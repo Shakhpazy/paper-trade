@@ -1,28 +1,13 @@
--- Paper Trade database schema
+-- Portfolio Service database schema
 --
--- This file documents the PostgreSQL schema used by the application.
--- It is not executed automatically by the frontend or backend.
+-- This file documents the PostgreSQL tables owned by the Portfolio Service.
+-- It is not executed automatically. Run market-service/db/schema.sql first,
+-- because holdings, transactions, and watchlist reference assets.
 --
 -- Account creation is handled separately by the existing Supabase Auth
 -- trigger, so that trigger is not recreated in this file.
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto; //uuid_generate_v4()
-
-CREATE TABLE public.assets (
-    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
-    symbol character varying NOT NULL UNIQUE,
-    name character varying NOT NULL,
-    asset_type character varying NOT NULL CHECK (
-        asset_type::text = ANY (
-            ARRAY['STOCK'::character varying, 'CRYPTO'::character varying]::text[]
-        )
-    ),
-    logo_url text,
-    last_price numeric,
-    last_price_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now(),
-    CONSTRAINT assets_pkey PRIMARY KEY (id)
-);
+CREATE EXTENSION IF NOT EXISTS pgcrypto; -- gen_random_uuid()
 
 CREATE TABLE public.accounts (
     user_id uuid NOT NULL,

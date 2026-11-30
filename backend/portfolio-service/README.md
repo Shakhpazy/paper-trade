@@ -28,6 +28,8 @@ npm start
 
 The service runs at `http://localhost:4002`. The frontend reaches it through the API Gateway at `http://localhost:3000`.
 
+Swagger UI for this service is at `http://localhost:4002/docs`.
+
 ## Main endpoints
 
 Authenticated user data:

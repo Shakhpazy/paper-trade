@@ -1,0 +1,435 @@
+openapi: 3.1.0
+info:
+  title: Paper Trade - Portfolio Service
+  version: 1.0.0
+  description: |
+    Internal API for users, accounts, orders, holdings, and transactions. Only the
+    API Gateway calls this service. Live prices come from the Market Service.
+
+servers:
+  - url: http://localhost:4002
+
+paths:
+  /api/account:
+    get:
+      summary: Get the cash balance of the signed-in user
+      operationId: getAccountCash
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The cash balance.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashBalance"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Account not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Create an account with 10000 starting cash
+      operationId: createAccount
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "201":
+          description: The new account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Account already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Set the cash balance to 20000 (testing route)
+      operationId: updateAccount
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The updated account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/accounts:
+    get:
+      summary: List the accounts of the signed-in user
+      operationId: getAccounts
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The user's account, or an empty list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/account/{id}:
+    get:
+      summary: Get the cash balance by user id
+      description: The id must belong to the signed-in user.
+      operationId: getAccountCashById
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The cash balance.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashBalance"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: The id belongs to a different user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/holdings:
+    get:
+      summary: List the holdings of the signed-in user
+      description: Uses the live price when available and the saved price otherwise.
+      operationId: getHoldings
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The user's holdings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Holding"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/transactions:
+    get:
+      summary: List the transactions of the signed-in user
+      description: Newest first.
+      operationId: getTransactions
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The user's transaction history.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/orders:
+    post:
+      summary: Place a buy or sell order
+      description: Uses the current price. Cash, holdings, and history are updated in one database transaction.
+      operationId: createOrder
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assetId, type, quantity]
+              properties:
+                assetId:
+                  type: integer
+                  example: 1
+                type:
+                  type: string
+                  enum: [BUY, SELL]
+                quantity:
+                  type: number
+                  example: 2
+      responses:
+        "201":
+          description: The order was filled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Invalid asset, quantity, or type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asset or account not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Price not available, not enough cash, or not enough holdings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/users:
+    get:
+      summary: Get the signed-in user
+      operationId: getUser
+      security:
+        - ServiceKey: []
+          BearerAuth: []
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Missing or invalid x-service-key header, or missing, invalid, or expired session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: User not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    ServiceKey:
+      type: apiKey
+      in: header
+      name: x-service-key
+
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Supabase access token of the signed-in user
+
+  schemas:
+    CashBalance:
+      type: object
+      properties:
+        cash_balance:
+          type: string
+          example: "10000.00"
+
+    Account:
+      type: object
+      properties:
+        user_id:
+          type: string
+        cash_balance:
+          type: string
+          example: "10000.00"
+        created_at:
+          type: string
+
+    Holding:
+      type: object
+      properties:
+        id:
+          type: string
+        asset_id:
+          type: integer
+        quantity:
+          type: string
+          example: "2"
+        average_cost:
+          type: string
+          example: "189.50"
+        updated_at:
+          type: string
+        symbol:
+          type: string
+          example: AAPL
+        name:
+          type: string
+        asset_type:
+          type: string
+          enum: [STOCK, CRYPTO]
+        logo_url:
+          type: string
+        last_price:
+          type: number
+          example: 190.25
+        last_price_at:
+          type: string
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        asset_id:
+          type: integer
+        type:
+          type: string
+          enum: [BUY, SELL]
+        quantity:
+          type: string
+          example: "2"
+        price_per_unit:
+          type: string
+          example: "189.50"
+        total_amount:
+          type: string
+          example: "379.00"
+        realized_pnl:
+          type: string
+          description: Only set for SELL orders
+        created_at:
+          type: string
+        symbol:
+          type: string
+          description: Only in the transaction list
+          example: AAPL
+        name:
+          type: string
+          description: Only in the transaction list
+        logo_url:
+          type: string
+          description: Only in the transaction list
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          example: student@uw.edu
+        created_at:
+          type: string
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: a helpful message

@@ -18,7 +18,6 @@ paper-trade/
 |   |-- api-gateway/               Port 3000, forwards /api requests to the services
 |   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
 |   |-- portfolio-service/         Port 4002, users, accounts, orders, holdings, transactions
-|-- database/                      Supabase PostgreSQL schema reference
 |-- package.json                   Root scripts
 |-- README.md
 ```
@@ -63,17 +62,50 @@ SERVICE_API_KEY=your_shared_service_key
 
 Never commit real environment files or service-role keys.
 
-The database structure is documented in `database/schema.sql`. The application does not execute this file automatically.
+The database structure is documented in `backend/market-service/db/schema.sql` (assets) and `backend/portfolio-service/db/schema.sql` (accounts, holdings, transactions, watchlist, snapshots). The application does not execute these files automatically.
+
+To add the supported assets (AAPL, TSLA, NVDA, BTC, ETH, XRP) to a new database, run from the project root:
+
+```bash
+npm run seed
+```
+
+Assets that already exist are skipped, so it is safe to run more than once.
 
 ## Run the application
 
-Start the API Gateway, the backend service, and the frontend together from the project root:
+Start the API Gateway, the backend services, and the frontend together from the project root:
 
 ```bash
 npm start
 ```
 
 Open the Vite URL, usually `http://localhost:5173`.
+
+## Scripts
+
+Run these from the project root:
+
+| Script | What it does |
+| --- | --- |
+| `npm run install-all` | Installs dependencies in the root, every backend app, and the frontend |
+| `npm start` | Starts the API Gateway, Market Service, Portfolio Service, and frontend together |
+| `npm run seed` | Adds the supported assets to the database |
+| `npm run lint:api` | Checks every `openapi.yaml` file with Redocly |
+
+## API documentation
+
+Each backend app serves Swagger UI at `/docs` while it is running:
+
+- Public API (API Gateway): `http://localhost:3000/docs`
+- Market service: `http://localhost:4001/docs`
+- Portfolio service: `http://localhost:4002/docs`
+
+The docs come from the `openapi.yaml` file in each app's folder. Check all of them with:
+
+```bash
+npm run lint:api
+```
 
 ## Test the prototype
 

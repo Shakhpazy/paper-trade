@@ -1,0 +1,19 @@
+# Lint rules for every OpenAPI file in the project. Run with: npm run lint:api
+extends:
+  - recommended
+
+rules:
+  # Class project, no license needed
+  info-license: off
+  # The services run locally, so localhost is the correct server url
+  no-server-example.com: off
+  # GET /api/assets and GET /api/assets/live are public and never return a 4XX
+  operation-4xx-response: off
+
+apis:
+  api-gateway:
+    root: backend/api-gateway/openapi.yaml
+  market-service:
+    root: backend/market-service/openapi.yaml
+  portfolio-service:
+    root: backend/portfolio-service/openapi.yaml
