@@ -1,6 +1,6 @@
-# Paper Trade Backend
+# Portfolio Service
 
-The backend is a Node.js and Express API. It validates Supabase users, retrieves market data, and processes paper trades using PostgreSQL transactions.
+The portfolio service is a Node.js and Express API. It validates Supabase users and processes paper trades using PostgreSQL transactions. Live prices come from the market service.
 
 ## Setup
 
@@ -14,8 +14,8 @@ Create `.env.local`:
 DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-ALPACA_API_KEY=your_alpaca_key
-ALPACA_SECRET_KEY=your_alpaca_secret
+SERVICE_API_KEY=your_shared_service_key
+MARKET_SERVICE_URL=http://localhost:4001
 ```
 
 Keep database credentials and API secrets in the backend only.
@@ -26,15 +26,9 @@ Keep database credentials and API secrets in the backend only.
 npm start
 ```
 
-The API runs at `http://localhost:3000`.
+The service runs at `http://localhost:4002`. The frontend reaches it through the API Gateway at `http://localhost:3000`.
 
 ## Main endpoints
-
-Public market data:
-
-- `GET /api/assets`
-- `GET /api/assets/live`
-- `GET /api/assets/live/:symbol`
 
 Authenticated user data:
 

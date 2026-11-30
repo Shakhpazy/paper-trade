@@ -13,22 +13,22 @@ Paper Trade is a full-stack paper-trading application built by Huy Le, Duy Ly, a
 
 ```text
 paper-trade/
-|-- frontend/   React client
-|-- backend/    Express API and database queries
-|-- database/   Supabase PostgreSQL schema reference
+|-- frontend/                      React client
+|-- backend/
+|   |-- api-gateway/               Port 3000, forwards /api requests to the services
+|   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
+|   |-- portfolio-service/         Port 4002, users, accounts, orders, holdings, transactions
+|-- database/                      Supabase PostgreSQL schema reference
+|-- package.json                   Root scripts
 |-- README.md
 ```
 
 ## Setup
 
-Install dependencies in both directories:
+Install dependencies in every directory from the project root:
 
 ```bash
-cd frontend
-npm i
-
-cd ../backend
-npm i
+npm run install-all
 ```
 
 Create `frontend/.env.local`:
@@ -39,14 +39,26 @@ VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
 
-Create `backend/.env.local`:
+Create `backend/api-gateway/.env` by copying `backend/api-gateway/.env.example`.
+
+`SERVICE_API_KEY` can be any secret string, but it must be the same in the API Gateway and every service. The services reject `/api` requests that do not include it, so they can only be reached through the gateway.
+
+Create `backend/market-service/.env`:
+
+```env
+SERVICE_API_KEY=your_shared_service_key
+DATABASE_URL=your_postgres_connection_string
+ALPACA_API_KEY=your_alpaca_key
+ALPACA_SECRET_KEY=your_alpaca_secret
+```
+
+Create `backend/portfolio-service/.env.local`:
 
 ```env
 DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-ALPACA_API_KEY=your_alpaca_key
-ALPACA_SECRET_KEY=your_alpaca_secret
+SERVICE_API_KEY=your_shared_service_key
 ```
 
 Never commit real environment files or service-role keys.
@@ -55,18 +67,10 @@ The database structure is documented in `database/schema.sql`. The application d
 
 ## Run the application
 
-Start the backend:
+Start the API Gateway, the backend service, and the frontend together from the project root:
 
 ```bash
-cd backend
 npm start
-```
-
-Start the frontend in a second terminal:
-
-```bash
-cd frontend
-npm run dev
 ```
 
 Open the Vite URL, usually `http://localhost:5173`.

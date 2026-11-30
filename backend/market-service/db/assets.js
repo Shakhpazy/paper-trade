@@ -3,20 +3,10 @@ import sql from "../config/database.js";
 
 async function getAssets() {
     const assets = await sql`
-    SELECT * 
+    SELECT *
     FROM assets
     `
     return assets
-}
-
-async function getAssetById(assetId) {
-    const result = await sql`
-        SELECT *
-        FROM assets
-        WHERE id = ${assetId}
-    `
-
-    return result[0] ?? null
 }
 
 async function updateAssetPrice(symbol, price, timestamp) {
@@ -33,4 +23,4 @@ async function updateAssetPrice(symbol, price, timestamp) {
     return result[0] ?? null;
 }
 
-export { getAssets, getAssetById, updateAssetPrice };
+export { getAssets, updateAssetPrice };
