@@ -1,0 +1,149 @@
+openapi: 3.1.0
+info:
+  title: Paper Trade - Market Service
+  version: 1.0.0
+  description: |
+    Internal API for market data. Only the API Gateway and the Portfolio Service
+    call this service. It streams live stock prices from Alpaca and crypto prices
+    from Binance.US, and saves the latest prices to the database every minute.
+
+servers:
+  - url: http://localhost:4001
+
+paths:
+  /api/assets:
+    get:
+      summary: List all supported assets
+      operationId: getAssets
+      security:
+        - ServiceKey: []
+      responses:
+        "200":
+          description: All assets with their last saved price.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+        "401":
+          description: Missing or invalid x-service-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/assets/live:
+    get:
+      summary: List the latest live prices
+      operationId: getLivePrices
+      security:
+        - ServiceKey: []
+      responses:
+        "200":
+          description: The latest streamed price for every symbol.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LivePrice"
+        "401":
+          description: Missing or invalid x-service-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/assets/live/{symbol}:
+    get:
+      summary: Get the latest live price for one symbol
+      operationId: getLivePrice
+      security:
+        - ServiceKey: []
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+            example: AAPL
+      responses:
+        "200":
+          description: The latest streamed price.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LivePrice"
+        "401":
+          description: Missing or invalid x-service-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No live price for this symbol yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    ServiceKey:
+      type: apiKey
+      in: header
+      name: x-service-key
+
+  schemas:
+    Asset:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        symbol:
+          type: string
+          example: AAPL
+        name:
+          type: string
+          example: Apple Inc.
+        asset_type:
+          type: string
+          enum: [STOCK, CRYPTO]
+        logo_url:
+          type: string
+        last_price:
+          type: string
+          example: "189.50"
+        last_price_at:
+          type: string
+        created_at:
+          type: string
+
+    LivePrice:
+      type: object
+      properties:
+        symbol:
+          type: string
+          example: BTC
+        last_price:
+          type: number
+          example: 60044.15
+        last_price_at:
+          type: string
+          example: "2026-11-30T06:58:00.034Z"
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: a helpful message

@@ -1,6 +1,9 @@
 import express from 'express'
 import cors from 'cors'
 import { createProxyMiddleware } from 'http-proxy-middleware'
+import swaggerUi from 'swagger-ui-express'
+import { readFile } from 'node:fs/promises'
+import YAML from 'yaml'
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -18,6 +21,12 @@ app.use(cors())
 app.get('/', (req, res) => {
   res.send('API Gateway is running');
 });
+
+// Swagger UI for the public API at /docs
+const openapiDoc = YAML.parse(
+  await readFile(new URL('./openapi.yaml', import.meta.url), 'utf-8')
+);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc));
 
 // Forwards /api/assets requests to the market service
 app.use(createProxyMiddleware({

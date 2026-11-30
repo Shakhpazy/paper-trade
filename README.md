@@ -75,6 +75,20 @@ npm start
 
 Open the Vite URL, usually `http://localhost:5173`.
 
+## API documentation
+
+Each backend app serves Swagger UI at `/docs` while it is running:
+
+- Public API (API Gateway): `http://localhost:3000/docs`
+- Market service: `http://localhost:4001/docs`
+- Portfolio service: `http://localhost:4002/docs`
+
+The docs come from the `openapi.yaml` file in each app's folder. Check all of them with:
+
+```bash
+npm run lint:api
+```
+
 ## Test the prototype
 
 1. Sign in with a Supabase user that has a paper account.
