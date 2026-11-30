@@ -5,7 +5,9 @@ const MARKET_SERVICE_URL = process.env.MARKET_SERVICE_URL || "http://localhost:4
 // If the market service is down this returns an empty Map, so routes fall back to the database price.
 async function getLatestPrices() {
     try {
-        const response = await fetch(`${MARKET_SERVICE_URL}/api/assets/live`)
+        const response = await fetch(`${MARKET_SERVICE_URL}/api/assets/live`, {
+            headers: { "x-service-key": process.env.SERVICE_API_KEY }
+        })
 
         if (!response.ok) {
             return new Map()

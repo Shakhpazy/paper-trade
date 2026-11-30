@@ -11,6 +11,7 @@ npm i
 Create `.env`:
 
 ```env
+SERVICE_API_KEY=your_shared_service_key
 DATABASE_URL=your_postgres_connection_string
 ALPACA_API_KEY=your_alpaca_key
 ALPACA_SECRET_KEY=your_alpaca_secret

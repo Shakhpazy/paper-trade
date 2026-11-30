@@ -14,6 +14,7 @@ Create `.env.local`:
 DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+SERVICE_API_KEY=your_shared_service_key
 MARKET_SERVICE_URL=http://localhost:4001
 ```
 

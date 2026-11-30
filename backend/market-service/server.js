@@ -1,5 +1,6 @@
 import express from 'express'
 import assetRouter from './routes/asset.js'
+import { requireServiceKey } from './middleware/serviceKey.js'
 import cors from 'cors'
 
 const app = express();
@@ -16,4 +17,5 @@ app.listen(port, () => {
 });
 
 
+app.use('/api', requireServiceKey);
 app.use('/api', assetRouter);

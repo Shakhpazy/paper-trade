@@ -41,9 +41,12 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 
 Create `backend/api-gateway/.env` by copying `backend/api-gateway/.env.example`.
 
+`SERVICE_API_KEY` can be any secret string, but it must be the same in the API Gateway and every service. The services reject `/api` requests that do not include it, so they can only be reached through the gateway.
+
 Create `backend/market-service/.env`:
 
 ```env
+SERVICE_API_KEY=your_shared_service_key
 DATABASE_URL=your_postgres_connection_string
 ALPACA_API_KEY=your_alpaca_key
 ALPACA_SECRET_KEY=your_alpaca_secret
@@ -55,6 +58,7 @@ Create `backend/portfolio-service/.env.local`:
 DATABASE_URL=your_postgres_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+SERVICE_API_KEY=your_shared_service_key
 ```
 
 Never commit real environment files or service-role keys.
