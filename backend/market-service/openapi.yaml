@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: Paper Trade Market Service API
+  version: 1.0.0
+  description: Internal API for seeded assets and live market prices.
+servers:
+  - url: http://localhost:4001
+    description: Local market service
+tags:
+  - name: Health
+    description: Service availability
+  - name: Assets
+    description: Asset catalog and current prices
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check Market Service health
+      operationId: getMarketHealth
+      security: []
+      responses:
+        "200":
+          description: The Market Service process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: up
+                service: market
+  /api/assets:
+    get:
+      tags: [Assets]
+      summary: List all assets
+      description: Returns the locally stored asset catalog sorted by symbol.
+      operationId: listAssets
+      security:
+        - serviceApiKey: []
+      responses:
+        "200":
+          description: Assets retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+              examples:
+                assets:
+                  value:
+                    - id: 1
+                      symbol: AAPL
+                      name: Apple
+                      asset_type: STOCK
+                      logo_url: ""
+                      last_price: 235
+                      last_price_at: "2026-11-30T20:00:00.000Z"
+                      created_at: "2026-11-30T20:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /api/assets/live:
+    get:
+      tags: [Assets]
+      summary: List available live prices
+      description: Returns all six supported assets using their last saved or fallback prices. Alpaca and Binance overwrite individual entries when live updates arrive.
+      operationId: listLivePrices
+      security:
+        - serviceApiKey: []
+      responses:
+        "200":
+          description: Available live prices retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LivePrice"
+              examples:
+                livePrices:
+                  value:
+                    - symbol: BTC
+                      last_price: 91000.25
+                      last_price_at: "2026-11-30T20:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/assets/live/{symbol}:
+    get:
+      tags: [Assets]
+      summary: Get one live price
+      description: Looks up the current streamed price for a symbol. The symbol is handled case-insensitively.
+      operationId: getLivePriceBySymbol
+      security:
+        - serviceApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/Symbol"
+      responses:
+        "200":
+          description: Live price retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LivePrice"
+              example:
+                symbol: BTC
+                last_price: 91000.25
+                last_price_at: "2026-11-30T20:00:00.000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No live price is currently available for the symbol.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Live price not available
+  /api/assets/{id}:
+    get:
+      tags: [Assets]
+      summary: Get an asset by ID
+      operationId: getAssetById
+      security:
+        - serviceApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: Asset retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+              example:
+                id: 1
+                symbol: AAPL
+                name: Apple
+                asset_type: STOCK
+                logo_url: ""
+                last_price: 235
+                last_price_at: "2026-11-30T20:00:00.000Z"
+                created_at: "2026-11-30T20:00:00.000Z"
+        "400":
+          description: The asset ID is not a positive integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Invalid asset ID
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No asset has the supplied ID.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Asset not found
+components:
+  securitySchemes:
+    serviceApiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Shared internal key added by the API Gateway.
+  parameters:
+    AssetId:
+      name: id
+      in: path
+      required: true
+      description: Positive numeric asset identifier.
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+    Symbol:
+      name: symbol
+      in: path
+      required: true
+      description: Market symbol such as AAPL or BTC.
+      schema:
+        type: string
+        minLength: 1
+      example: BTC
+  schemas:
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [up]
+        service:
+          type: string
+          enum: [market]
+    Asset:
+      type: object
+      required: [id, symbol, name, asset_type, logo_url, last_price, last_price_at, created_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        symbol:
+          type: string
+          example: AAPL
+        name:
+          type: string
+          example: Apple
+        asset_type:
+          type: string
+          enum: [STOCK, CRYPTO]
+        logo_url:
+          type: string
+          example: ""
+        last_price:
+          type: number
+          format: double
+          example: 235
+        last_price_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    LivePrice:
+      type: object
+      required: [symbol, last_price, last_price_at]
+      properties:
+        symbol:
+          type: string
+          example: BTC
+        last_price:
+          type: number
+          format: double
+          example: 91000.25
+        last_price_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    Unauthorized:
+      description: The internal API key is missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Invalid API key
+    InternalServerError:
+      description: The service could not complete the request.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Failed to retrieve assets

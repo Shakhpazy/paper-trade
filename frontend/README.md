@@ -1,6 +1,6 @@
 # Paper Trade Frontend
 
-The frontend is a React and TypeScript client built with Vite. It provides authentication screens, dashboard navigation, live asset prices, trading controls, portfolio holdings, and transaction history.
+The frontend is a React and TypeScript client built with Vite. It provides dashboard navigation, live asset prices, trading controls, portfolio holdings, and transaction history. Authentication is intentionally out of scope; all local users share the seeded demo paper account.
 
 ## Setup
 
@@ -12,11 +12,7 @@ Create `.env.local`:
 
 ```env
 VITE_API_URL=http://localhost:3000
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
-
-Only use the Supabase publishable key in the frontend.
 
 ## Commands
 
@@ -29,11 +25,8 @@ npm run preview  # Preview the production build
 
 ## Main routes
 
-- `/login` and `/signup` - Authentication
 - `/dashboard` - Account overview
 - `/trade` - Live assets
 - `/trade/:ticker` - Chart and order form
 - `/portfolio` - Cash, holdings, and profit or loss
 - `/history` - Completed transactions
-
-Private API requests send the current Supabase access token to the backend.

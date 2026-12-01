@@ -3,12 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node --env-file=.env server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0",
-    "postgres": "^4.2.0",
+    "lowdb": "^7.0.1",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0",
     "ws": "^8.23.1"
   }
 }

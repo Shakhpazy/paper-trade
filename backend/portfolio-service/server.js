@@ -1,0 +1,145 @@
+import express from "express"
+import cors from "cors"
+import swaggerUi from "swagger-ui-express"
+import YAML from "yamljs"
+import { fileURLToPath } from "node:url"
+import {
+    DEMO_USER_ID,
+    createOrder,
+    getAccountCash,
+    getHoldings,
+    getTransactions
+} from "./data/store.js"
+
+const app = express()
+const port = process.env.PORT || 4002
+const marketServiceUrl = process.env.MARKET_SERVICE_URL || "http://localhost:4001"
+const serviceApiKey = process.env.SERVICE_API_KEY || "local-development-key"
+const serviceHeaders = { "x-api-key": serviceApiKey }
+const openapiDocument = YAML.load(fileURLToPath(new URL("./openapi.yaml", import.meta.url)))
+
+app.use(cors())
+app.use(express.json())
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true }))
+
+app.get("/health", (req, res) => {
+    res.json({ status: "up", service: "portfolio" })
+})
+
+app.use("/api", (req, res, next) => {
+    if (req.headers["x-api-key"] !== serviceApiKey) {
+        return res.status(401).json({ error: "Invalid API key" })
+    }
+
+    next()
+})
+
+async function getLatestPrices() {
+    try {
+        const response = await fetch(`${marketServiceUrl}/api/assets/live`, {
+            headers: serviceHeaders
+        })
+
+        if (!response.ok) return new Map()
+
+        const prices = await response.json()
+        return new Map(prices.map((price) => [price.symbol, price]))
+    } catch (error) {
+        console.error("Failed to reach market service:", error.message)
+        return new Map()
+    }
+}
+
+async function getAssetById(assetId) {
+    const response = await fetch(`${marketServiceUrl}/api/assets/${assetId}`, {
+        headers: serviceHeaders
+    })
+
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error("MARKET_SERVICE_UNAVAILABLE")
+    return response.json()
+}
+
+app.get("/api/account", async (req, res) => {
+    try {
+        const account = await getAccountCash(DEMO_USER_ID)
+        if (!account) return res.status(404).json({ error: "Account not found" })
+        res.json(account)
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch account" })
+    }
+})
+
+app.get("/api/holdings", async (req, res) => {
+    try {
+        const holdings = await getHoldings(DEMO_USER_ID)
+        const latestPrices = await getLatestPrices()
+        const result = holdings.map((holding) => {
+            const livePrice = latestPrices.get(holding.symbol)
+            return {
+                ...holding,
+                last_price: livePrice?.last_price ?? holding.last_price,
+                last_price_at: livePrice?.last_price_at ?? holding.last_price_at
+            }
+        })
+        res.json(result)
+    } catch (error) {
+        res.status(500).json({ error: "Failed to retrieve holdings" })
+    }
+})
+
+app.get("/api/transactions", async (req, res) => {
+    try {
+        res.json(await getTransactions(DEMO_USER_ID))
+    } catch (error) {
+        res.status(500).json({ error: "Failed to retrieve transactions" })
+    }
+})
+
+app.post("/api/orders", async (req, res) => {
+    const assetId = Number(req.body.assetId)
+    const type = String(req.body.type).toUpperCase()
+    const quantity = Number(req.body.quantity)
+
+    if (!Number.isInteger(assetId) || assetId <= 0) {
+        return res.status(400).json({ error: "Invalid asset" })
+    }
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+        return res.status(400).json({ error: "Quantity must be greater than zero" })
+    }
+    if (type !== "BUY" && type !== "SELL") {
+        return res.status(400).json({ error: "Type must be BUY or SELL" })
+    }
+
+    try {
+        const asset = await getAssetById(assetId)
+        if (!asset) return res.status(404).json({ error: "Asset not found" })
+
+        const latestPrices = await getLatestPrices()
+        const livePrice = latestPrices.get(asset.symbol)?.last_price
+        const price = Number(livePrice ?? asset.last_price)
+
+        if (!Number.isFinite(price) || price <= 0) {
+            return res.status(409).json({ error: "Asset price is not available" })
+        }
+
+        const order = await createOrder(DEMO_USER_ID, asset, type, quantity, price)
+        res.status(201).json(order)
+    } catch (error) {
+        const errors = {
+            ACCOUNT_NOT_FOUND: [404, "Account not found"],
+            INSUFFICIENT_FUNDS: [409, "Insufficient cash balance"],
+            INSUFFICIENT_HOLDINGS: [409, "Insufficient holdings"],
+            MARKET_SERVICE_UNAVAILABLE: [503, "Market service is temporarily unavailable"]
+        }
+        const known = errors[error.message]
+        if (known) return res.status(known[0]).json({ error: known[1] })
+
+        console.error("Failed to create order:", error)
+        res.status(500).json({ error: "Failed to create order" })
+    }
+})
+
+app.listen(port, () => {
+    console.log(`Portfolio Service listening on port ${port}`)
+})

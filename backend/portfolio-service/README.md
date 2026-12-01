@@ -1,6 +1,6 @@
 # Portfolio Service
 
-The portfolio service is a Node.js and Express API. It validates Supabase users and processes paper trades using PostgreSQL transactions. Live prices come from the market service.
+The portfolio service is a Node.js and Express API with its own lowdb `data/db.json`. It processes paper trades for one demo account and gets asset information through the market service API. Authentication is intentionally out of scope for this class project.
 
 ## Setup
 
@@ -8,17 +8,14 @@ The portfolio service is a Node.js and Express API. It validates Supabase users 
 npm i
 ```
 
-Create `.env.local`:
+Optional `.env` overrides:
 
 ```env
-DATABASE_URL=your_postgres_connection_string
-SUPABASE_URL=your_supabase_url
-SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 SERVICE_API_KEY=your_shared_service_key
 MARKET_SERVICE_URL=http://localhost:4001
 ```
 
-Keep database credentials and API secrets in the backend only.
+Run `npm run seed` to create the demo account with $10,000.
 
 ## Run the API
 
@@ -30,19 +27,11 @@ The service runs at `http://localhost:4002`. The frontend reaches it through the
 
 ## Main endpoints
 
-Authenticated user data:
+Demo account data:
 
 - `GET /api/account`
-- `POST /api/account`
 - `GET /api/holdings`
 - `GET /api/transactions`
 - `POST /api/orders`
-- `GET /api/users`
 
-Protected requests require this header:
-
-```http
-Authorization: Bearer <supabase_access_token>
-```
-
-When an order is placed, the backend validates the user, quantity, asset price, cash, and holdings. Cash, holdings, and transaction history are then updated in one database transaction.
+When an order is placed, the backend validates the quantity, asset price, cash, and holdings. Cash, holdings, and transaction history are then updated in one database transaction.

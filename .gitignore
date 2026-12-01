@@ -20,7 +20,7 @@ pnpm-debug.log*
 !.env.example
 
 # Generated database files
-# (add paths here if a service generates a local db, e.g. backend/*/data/db.json)
+backend/*/data/db.json
 
 # Test / tooling caches
 coverage/

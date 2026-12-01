@@ -1,36 +1,85 @@
 import express from 'express'
 import cors from 'cors'
 import { createProxyMiddleware } from 'http-proxy-middleware'
+import swaggerUi from 'swagger-ui-express'
+import YAML from 'yamljs'
+import { fileURLToPath } from 'node:url'
 
 const app = express();
 const port = process.env.PORT || 3000;
 const MARKET_SERVICE_URL = process.env.MARKET_SERVICE_URL || 'http://localhost:4001';
 const PORTFOLIO_SERVICE_URL = process.env.PORTFOLIO_SERVICE_URL || 'http://localhost:4002';
-const SERVICE_API_KEY = process.env.SERVICE_API_KEY || '';
+const SERVICE_API_KEY = process.env.SERVICE_API_KEY || 'local-development-key';
+const openapiDocument = YAML.load(fileURLToPath(new URL('./openapi.yaml', import.meta.url)));
 
 // Adds the shared key so the services know the request came through the gateway
 function addServiceKey(proxyReq) {
-  proxyReq.setHeader('x-service-key', SERVICE_API_KEY);
+  proxyReq.setHeader('x-api-key', SERVICE_API_KEY);
 }
 
 app.use(cors())
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true }));
 
 app.get('/', (req, res) => {
   res.send('API Gateway is running');
 });
 
+async function checkService(url) {
+  try {
+    const response = await fetch(`${url}/health`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    return response.ok ? 'up' : 'down';
+  } catch {
+    return 'down';
+  }
+}
+
+app.get('/api/health', async (req, res) => {
+  const [market, portfolio] = await Promise.all([
+    checkService(MARKET_SERVICE_URL),
+    checkService(PORTFOLIO_SERVICE_URL),
+  ]);
+  const services = { market, portfolio };
+  const allUp = Object.values(services).every((status) => status === 'up');
+
+  res.status(allUp ? 200 : 503).json({
+    status: allUp ? 'up' : 'degraded',
+    services,
+  });
+});
+
+function proxyError(serviceName) {
+  return (error, req, res) => {
+    console.error(`Could not reach ${serviceName} service:`, error.message);
+
+    if (res.headersSent) return;
+    res.writeHead(502, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      error: `The API Gateway could not reach the ${serviceName} service.`,
+    }));
+  };
+}
+
 // Forwards /api/assets requests to the market service
 app.use(createProxyMiddleware({
   target: MARKET_SERVICE_URL,
   pathFilter: '/api/assets',
-  on: { proxyReq: addServiceKey },
+  on: {
+    proxyReq: addServiceKey,
+    error: proxyError('market'),
+  },
 }));
 
 // Forwards every other /api request to the portfolio service
 app.use(createProxyMiddleware({
   target: PORTFOLIO_SERVICE_URL,
   pathFilter: '/api',
-  on: { proxyReq: addServiceKey },
+  on: {
+    proxyReq: addServiceKey,
+    error: proxyError('portfolio'),
+  },
 }));
 
 app.listen(port, () => {

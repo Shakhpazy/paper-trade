@@ -3,13 +3,9 @@ import {
   ChartNoAxesCombined,
   Clock3,
   LayoutDashboard,
-  LogOut,
   WalletCards,
 } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router";
-
-import { Button } from "@/components/ui/button";
-import { supabase } from "@/config/supabase";
+import { NavLink, Outlet } from "react-router";
 
 const navigation = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
@@ -19,16 +15,6 @@ const navigation = [
 ];
 
 export default function DashboardLayout() {
-  const navigate = useNavigate();
-
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-
-    if (!error) {
-      navigate("/login", { replace: true });
-    }
-  }
-
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <aside className="sticky top-0 flex h-screen w-[76px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 md:w-64 md:px-4">
@@ -59,16 +45,6 @@ export default function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
-
-        <Button
-          variant="ghost"
-          className="h-11 justify-center text-muted-foreground hover:text-foreground md:justify-start"
-          onClick={handleLogout}
-          title="Log out"
-        >
-          <LogOut className="size-[18px]" />
-          <span className="hidden md:inline">Log out</span>
-        </Button>
       </aside>
 
       <main className="min-w-0 flex-1 overflow-x-hidden">

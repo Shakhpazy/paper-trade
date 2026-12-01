@@ -6,7 +6,7 @@ Paper Trade is a full-stack paper-trading application built by Huy Le, Duy Ly, a
 
 - React, TypeScript, and Vite
 - Node.js and Express
-- Supabase Auth and PostgreSQL
+- lowdb JSON document databases
 - Alpaca and Binance.US market data
 
 ## Project structure
@@ -17,8 +17,7 @@ paper-trade/
 |-- backend/
 |   |-- api-gateway/               Port 3000, forwards /api requests to the services
 |   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
-|   |-- portfolio-service/         Port 4002, users, accounts, orders, holdings, transactions
-|-- database/                      Supabase PostgreSQL schema reference
+|   |-- portfolio-service/         Port 4002, demo account, orders, holdings, transactions
 |-- package.json                   Root scripts
 |-- README.md
 ```
@@ -31,39 +30,19 @@ Install dependencies in every directory from the project root:
 npm run install-all
 ```
 
-Create `frontend/.env.local`:
+Create and seed both local databases:
 
-```env
-VITE_API_URL=http://localhost:3000
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```bash
+npm run seed
 ```
 
-Create `backend/api-gateway/.env` by copying `backend/api-gateway/.env.example`.
+No database server, account, login, or environment file is required for local use. The local development defaults connect the frontend, gateway, and services automatically.
 
-`SERVICE_API_KEY` can be any secret string, but it must be the same in the API Gateway and every service. The services reject `/api` requests that do not include it, so they can only be reached through the gateway.
+For live Alpaca stock prices, optionally copy each `.env.example` to `.env` and set the same `SERVICE_API_KEY` in the gateway and services. Add the Alpaca credentials only to Market Service. Without Alpaca credentials, seeded stock prices remain available.
 
-Create `backend/market-service/.env`:
+Never commit real environment files or API keys.
 
-```env
-SERVICE_API_KEY=your_shared_service_key
-DATABASE_URL=your_postgres_connection_string
-ALPACA_API_KEY=your_alpaca_key
-ALPACA_SECRET_KEY=your_alpaca_secret
-```
-
-Create `backend/portfolio-service/.env.local`:
-
-```env
-DATABASE_URL=your_postgres_connection_string
-SUPABASE_URL=your_supabase_url
-SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-SERVICE_API_KEY=your_shared_service_key
-```
-
-Never commit real environment files or service-role keys.
-
-The database structure is documented in `database/schema.sql`. The application does not execute this file automatically.
+Market Service owns `backend/market-service/data/db.json`. Portfolio Service separately owns `backend/portfolio-service/data/db.json`. Authentication is intentionally out of scope; the seeded demo account starts with $10,000.
 
 ## Run the application
 
@@ -77,10 +56,9 @@ Open the Vite URL, usually `http://localhost:5173`.
 
 ## Test the prototype
 
-1. Sign in with a Supabase user that has a paper account.
-2. Open Trade and select an asset.
-3. Submit a buy or sell order.
-4. Confirm the updated cash and holdings on Portfolio.
-5. Confirm the order appears in History.
+1. Open Trade and select an asset.
+2. Submit a buy or sell order.
+3. Confirm the updated cash and holdings on Portfolio.
+4. Confirm the order appears in History.
 
 The optional AI portfolio summary, watchlist workflows, and portfolio snapshots are planned for Phase III.

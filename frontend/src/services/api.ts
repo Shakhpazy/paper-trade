@@ -1,7 +1,5 @@
-import { getSessionToken } from "@/lib/utils";
-
 // Every request to the backend goes through the API Gateway at VITE_API_URL
-const apiUrl = import.meta.env.VITE_API_URL;
+const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export type Asset = {
   id: number;
@@ -96,23 +94,10 @@ export async function fetchLivePrice(symbol: string): Promise<LivePrice> {
   return response.json();
 }
 
-// User data (requires a signed-in user)
+// The project uses one local demo account, so these requests need no login token.
 
 export async function fetchAccountCash(): Promise<CashBalance> {
-  const token = await getSessionToken();
-
-  if (!token) {
-    throw new Error("User not authenticated");
-  }
-
-  const response = await fetch(
-    `${apiUrl}/api/account`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
+  const response = await fetch(`${apiUrl}/api/account`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch account cash");
@@ -122,20 +107,7 @@ export async function fetchAccountCash(): Promise<CashBalance> {
 }
 
 export async function fetchHoldings(): Promise<Holding[]> {
-  const token = await getSessionToken();
-
-  if (!token) {
-    throw new Error("User not authenticated");
-  }
-
-  const response = await fetch(
-    `${apiUrl}/api/holdings`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
+  const response = await fetch(`${apiUrl}/api/holdings`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch holdings");
@@ -145,20 +117,7 @@ export async function fetchHoldings(): Promise<Holding[]> {
 }
 
 export async function fetchTransactions(): Promise<Transaction[]> {
-  const token = await getSessionToken();
-
-  if (!token) {
-    throw new Error("User not authenticated");
-  }
-
-  const response = await fetch(
-    `${apiUrl}/api/transactions`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
+  const response = await fetch(`${apiUrl}/api/transactions`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch transactions");
@@ -168,19 +127,12 @@ export async function fetchTransactions(): Promise<Transaction[]> {
 }
 
 export async function placeOrder(order: OrderInput) {
-  const token = await getSessionToken();
-
-  if (!token) {
-    throw new Error("User not authenticated");
-  }
-
   const response = await fetch(
     `${apiUrl}/api/orders`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(order),
     }

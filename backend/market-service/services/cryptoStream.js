@@ -1,17 +1,18 @@
 // Streams live BTC and ETH prices from Binance into latestPrices
 import WebSocket from "ws";
 import { latestPrices } from "./stockStream.js";
+import { ASSET_CATALOG } from "../data/store.js";
 
 // Binance.com blocks US IPs, so use Binance.US (switch if you get connection errors)
 const BASE = "wss://stream.binance.us:9443";
 // const BASE = "wss://stream.binance.com:9443";
 
 // Maps Binance symbols to the symbols in the assets table
-const SYMBOL_MAP = {
-    BTCUSDT: "BTC",
-    ETHUSDT: "ETH",
-    XRPUSDT: "XRP",
-};
+const SYMBOL_MAP = Object.fromEntries(
+    ASSET_CATALOG
+        .filter((asset) => asset.asset_type === "CRYPTO")
+        .map((asset) => [asset.stream_symbol, asset.symbol])
+);
 
 function connect() {
     const streams = Object.keys(SYMBOL_MAP)
