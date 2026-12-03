@@ -47,7 +47,7 @@ export default function History() {
                   <tr key={transaction.id}>
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <img src={transaction.logo_url} alt="" className="size-8" />
+                        <img src={transaction.logo_url} alt="" className="size-8 object-contain" />
                         <div>
                           <p className="font-medium">{transaction.symbol}</p>
                           <p className="text-sm text-muted-foreground">{transaction.name}</p>

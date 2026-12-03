@@ -64,7 +64,7 @@ paths:
     get:
       tags: [Assets]
       summary: List available live prices
-      description: Returns all six supported assets using their last saved or fallback prices. Alpaca and Binance overwrite individual entries when live updates arrive.
+      description: Returns all supported assets using their last saved or fallback prices. Alpaca and Binance overwrite individual entries when live updates arrive.
       operationId: listLivePrices
       security:
         - serviceApiKey: []

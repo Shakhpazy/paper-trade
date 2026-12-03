@@ -2,15 +2,15 @@ import {
   ArrowLeftRight,
   ChartNoAxesCombined,
   Clock3,
-  LayoutDashboard,
+  Star,
   WalletCards,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 const navigation = [
-  { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
   { label: "Portfolio", to: "/portfolio", icon: WalletCards },
   { label: "Trade", to: "/trade", icon: ArrowLeftRight },
+  { label: "Watchlist", to: "/watchlist", icon: Star },
   { label: "History", to: "/history", icon: Clock3 },
 ];
 

@@ -50,6 +50,31 @@ export type Transaction = {
   logo_url: string;
 };
 
+export type WatchlistItem = {
+  id: string;
+  user_id: string;
+  asset_id: number;
+  symbol: string;
+  name: string;
+  asset_type: "STOCK" | "CRYPTO";
+  logo_url: string;
+  target_price: number | string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CreateWatchlistInput = {
+  assetId: number;
+  targetPrice: number;
+  notes: string;
+};
+
+export type UpdateWatchlistInput = {
+  targetPrice?: number;
+  notes?: string;
+};
+
 type OrderInput = {
   assetId: number;
   type: "BUY" | "SELL";
@@ -59,6 +84,11 @@ type OrderInput = {
 type OrderError = {
   error?: string;
 };
+
+async function getErrorMessage(response: Response, fallback: string) {
+  const data = (await response.json().catch(() => ({}))) as OrderError;
+  return data.error || fallback;
+}
 
 // Market data (public)
 
@@ -144,4 +174,57 @@ export async function placeOrder(order: OrderInput) {
   }
 
   return response.json();
+}
+
+export async function fetchWatchlist(): Promise<WatchlistItem[]> {
+  const response = await fetch(`${apiUrl}/api/watchlist`);
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to fetch watchlist"));
+  }
+
+  return response.json();
+}
+
+export async function createWatchlistItem(
+  input: CreateWatchlistInput
+): Promise<WatchlistItem> {
+  const response = await fetch(`${apiUrl}/api/watchlist`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to add watchlist item"));
+  }
+
+  return response.json();
+}
+
+export async function updateWatchlistItem(
+  id: string,
+  input: UpdateWatchlistInput
+): Promise<WatchlistItem> {
+  const response = await fetch(`${apiUrl}/api/watchlist/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to update watchlist item"));
+  }
+
+  return response.json();
+}
+
+export async function deleteWatchlistItem(id: string): Promise<void> {
+  const response = await fetch(`${apiUrl}/api/watchlist/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to delete watchlist item"));
+  }
 }

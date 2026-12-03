@@ -16,6 +16,8 @@ tags:
     description: Demo account, holdings, and transactions
   - name: Orders
     description: Simulated buy and sell orders
+  - name: Watchlist
+    description: Saved assets, targets, and trade notes
 paths:
   /api/health:
     get:
@@ -80,7 +82,7 @@ paths:
       operationId: listLivePrices
       responses:
         "200":
-          description: All six supported assets with their last saved or fallback prices, updated when live stream data arrives.
+          description: All supported assets with their last saved or fallback prices, updated when live stream data arrives.
           content:
             application/json:
               schema:
@@ -239,6 +241,127 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Market service is temporarily unavailable
+  /api/watchlist:
+    get:
+      tags: [Watchlist]
+      summary: List watchlist items
+      operationId: listWatchlistItems
+      responses:
+        "200":
+          description: Watchlist items retrieved newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistItem"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+    post:
+      tags: [Watchlist]
+      summary: Add an asset to the watchlist
+      operationId: createWatchlistItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWatchlistRequest"
+            example:
+              assetId: 1
+              targetPrice: 250
+              notes: Watch for a breakout above the recent range.
+      responses:
+        "201":
+          description: Watchlist item created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The asset is already on the watchlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          description: A required service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/watchlist/{id}:
+    get:
+      tags: [Watchlist]
+      summary: Get one watchlist item
+      operationId: getWatchlistItem
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      responses:
+        "200":
+          description: Watchlist item retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+    patch:
+      tags: [Watchlist]
+      summary: Update a watchlist item
+      operationId: updateWatchlistItem
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWatchlistRequest"
+      responses:
+        "200":
+          description: Watchlist item updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+    delete:
+      tags: [Watchlist]
+      summary: Remove a watchlist item
+      operationId: deleteWatchlistItem
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      responses:
+        "204":
+          description: Watchlist item removed. The response has no body.
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "502":
+          $ref: "#/components/responses/BadGateway"
 components:
   parameters:
     AssetId:
@@ -257,6 +380,14 @@ components:
         type: string
         minLength: 1
       example: BTC
+    WatchlistId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 82ef4f68-21a1-4a63-a8b3-b104d4c2bc61
   schemas:
     GatewayHealth:
       type: object
@@ -339,6 +470,36 @@ components:
         assetId: { type: integer, minimum: 1, example: 1 }
         type: { type: string, enum: [BUY, SELL], example: BUY }
         quantity: { type: number, format: double, minimum: 0, example: 2 }
+    WatchlistItem:
+      type: object
+      required: [id, user_id, asset_id, symbol, name, asset_type, logo_url, target_price, notes, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, example: demo-user }
+        asset_id: { type: integer, minimum: 1, example: 1 }
+        symbol: { type: string, example: AAPL }
+        name: { type: string, example: Apple }
+        asset_type: { type: string, enum: [STOCK, CRYPTO] }
+        logo_url: { type: string, example: "" }
+        target_price: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 250 }
+        notes: { type: string, maxLength: 240 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateWatchlistRequest:
+      type: object
+      required: [assetId, targetPrice]
+      additionalProperties: false
+      properties:
+        assetId: { type: integer, minimum: 1, example: 1 }
+        targetPrice: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 250 }
+        notes: { type: string, maxLength: 240, default: "" }
+    UpdateWatchlistRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        targetPrice: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 260 }
+        notes: { type: string, maxLength: 240 }
     Error:
       type: object
       required: [error]

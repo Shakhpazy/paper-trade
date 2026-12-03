@@ -17,6 +17,13 @@ function addServiceKey(proxyReq) {
   proxyReq.setHeader('x-api-key', SERVICE_API_KEY);
 }
 
+// Set the internal key on the server-side request before proxying. This works
+// consistently for requests with bodies while keeping the key out of React.
+function attachServiceKey(req, res, next) {
+  req.headers['x-api-key'] = SERVICE_API_KEY;
+  next();
+}
+
 app.use(cors())
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true }));
@@ -49,6 +56,8 @@ app.get('/api/health', async (req, res) => {
     services,
   });
 });
+
+app.use('/api', attachServiceKey);
 
 function proxyError(serviceName) {
   return (error, req, res) => {

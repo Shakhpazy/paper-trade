@@ -41,7 +41,7 @@ export default function Trade() {
                   <tr key={asset.id}>
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <img src={asset.logo_url} alt="" className="size-8" />
+                        <img src={asset.logo_url} alt="" className="size-8 object-contain" />
                         <div>
                           <p className="font-medium">{asset.symbol}</p>
                           <p className="text-sm text-muted-foreground">{asset.name}</p>
@@ -51,7 +51,10 @@ export default function Trade() {
                     <td className="py-4 text-sm">{asset.asset_type}</td>
                     <td className="py-4 text-right">${Number(asset.last_price).toFixed(2)}</td>
                     <td className="py-4 text-right text-sm text-muted-foreground">
-                      {new Date(asset.last_price_at).toLocaleTimeString()}
+                      {new Date(asset.last_price_at).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
                     </td>
                     <td className="py-4 text-right">
                       <Link to={`/trade/${asset.symbol}`} className={buttonVariants()}>

@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Paper Trade Portfolio Service API
   version: 1.0.0
-  description: Internal API for the seeded demo user's account, holdings, transactions, and paper orders.
+  description: Internal API for the seeded demo user's account, holdings, transactions, paper orders, and watchlist.
 servers:
   - url: http://localhost:4002
     description: Local portfolio service
@@ -13,6 +13,8 @@ tags:
     description: Demo account and portfolio information
   - name: Orders
     description: Simulated buy and sell orders
+  - name: Watchlist
+    description: Saved assets, price targets, and trade notes
 paths:
   /health:
     get:
@@ -224,6 +226,142 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Market service is temporarily unavailable
+  /api/watchlist:
+    get:
+      tags: [Watchlist]
+      summary: List watchlist items
+      operationId: listWatchlistItems
+      security:
+        - serviceApiKey: []
+      responses:
+        "200":
+          description: Watchlist items retrieved newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WatchlistItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags: [Watchlist]
+      summary: Add an asset to the watchlist
+      operationId: createWatchlistItem
+      security:
+        - serviceApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWatchlistRequest"
+            example:
+              assetId: 1
+              targetPrice: 250
+              notes: Watch for a breakout above the recent range.
+      responses:
+        "201":
+          description: Watchlist item created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The asset is already on the watchlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Asset is already on the watchlist
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          description: The Market Service is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/watchlist/{id}:
+    get:
+      tags: [Watchlist]
+      summary: Get one watchlist item
+      operationId: getWatchlistItem
+      security:
+        - serviceApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      responses:
+        "200":
+          description: Watchlist item retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    patch:
+      tags: [Watchlist]
+      summary: Update a watchlist item
+      operationId: updateWatchlistItem
+      security:
+        - serviceApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWatchlistRequest"
+            example:
+              targetPrice: 260
+              notes: Raise the target after reviewing earnings.
+      responses:
+        "200":
+          description: Watchlist item updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      tags: [Watchlist]
+      summary: Remove a watchlist item
+      operationId: deleteWatchlistItem
+      security:
+        - serviceApiKey: []
+      parameters:
+        - $ref: "#/components/parameters/WatchlistId"
+      responses:
+        "204":
+          description: Watchlist item removed. The response has no body.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 components:
   securitySchemes:
     serviceApiKey:
@@ -231,6 +369,15 @@ components:
       in: header
       name: x-api-key
       description: Shared internal key added by the API Gateway.
+  parameters:
+    WatchlistId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 82ef4f68-21a1-4a63-a8b3-b104d4c2bc61
   schemas:
     Health:
       type: object
@@ -356,6 +503,36 @@ components:
           minimum: 0
           exclusiveMinimum: true
           example: 2
+    WatchlistItem:
+      type: object
+      required: [id, user_id, asset_id, symbol, name, asset_type, logo_url, target_price, notes, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, example: demo-user }
+        asset_id: { type: integer, minimum: 1, example: 1 }
+        symbol: { type: string, example: AAPL }
+        name: { type: string, example: Apple }
+        asset_type: { type: string, enum: [STOCK, CRYPTO] }
+        logo_url: { type: string, example: "" }
+        target_price: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 250 }
+        notes: { type: string, maxLength: 240, example: Watch for a breakout. }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateWatchlistRequest:
+      type: object
+      required: [assetId, targetPrice]
+      additionalProperties: false
+      properties:
+        assetId: { type: integer, minimum: 1, example: 1 }
+        targetPrice: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 250 }
+        notes: { type: string, maxLength: 240, default: "" }
+    UpdateWatchlistRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        targetPrice: { type: number, format: double, exclusiveMinimum: true, minimum: 0, example: 260 }
+        notes: { type: string, maxLength: 240 }
     Error:
       type: object
       required: [error]
@@ -363,6 +540,22 @@ components:
         error:
           type: string
   responses:
+    BadRequest:
+      description: The request contains invalid input.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Invalid request
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Watchlist item not found
     Unauthorized:
       description: The internal API key is missing or invalid.
       content:
