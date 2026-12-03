@@ -5,6 +5,7 @@ import Trade from "./pages/Trade";
 import History from "./pages/History";
 import TradeTicker from "./pages/TradeTicker"
 import Watchlist from "./pages/Watchlist";
+import AiAssistant from "./pages/AiAssistant";
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="/trade" element={<Trade />} />
         <Route path="/watchlist" element={<Watchlist />} />
         <Route path="/history" element={<History />} />
+        <Route path="/assistant" element={<AiAssistant />} />
         <Route path="/trade/:ticker" element={<TradeTicker />} />
       </Route>
 

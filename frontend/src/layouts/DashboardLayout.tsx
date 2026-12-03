@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Bot,
   ChartNoAxesCombined,
   Clock3,
   Star,
@@ -12,6 +13,7 @@ const navigation = [
   { label: "Trade", to: "/trade", icon: ArrowLeftRight },
   { label: "Watchlist", to: "/watchlist", icon: Star },
   { label: "History", to: "/history", icon: Clock3 },
+  { label: "AI Assistant", to: "/assistant", icon: Bot },
 ];
 
 export default function DashboardLayout() {

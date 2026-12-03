@@ -75,6 +75,14 @@ export type UpdateWatchlistInput = {
   notes?: string;
 };
 
+export type AiAnswer = {
+  mode: "live" | "mock";
+  summary: string;
+  key_points: string[];
+  tools_used: string[];
+  disclaimer: string;
+};
+
 type OrderInput = {
   assetId: number;
   type: "BUY" | "SELL";
@@ -227,4 +235,18 @@ export async function deleteWatchlistItem(id: string): Promise<void> {
   if (!response.ok) {
     throw new Error(await getErrorMessage(response, "Failed to delete watchlist item"));
   }
+}
+
+export async function askAiAgent(question: string): Promise<AiAnswer> {
+  const response = await fetch(`${apiUrl}/api/ai/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to get an AI answer"));
+  }
+
+  return response.json();
 }
