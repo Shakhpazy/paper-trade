@@ -1,5 +1,7 @@
 import { useAccountCash } from "@/hooks/accountData";
 import { useHoldings } from "@/hooks/portfolioData";
+import { buttonVariants } from "@/components/ui/button";
+import { Link } from "react-router";
 
 export function PortfolioHoldings() {
   const accountQuery = useAccountCash();
@@ -52,7 +54,7 @@ export function PortfolioHoldings() {
         <section className="mt-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
           <h2 className="font-semibold">Current holdings</h2>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[750px] text-left">
+            <table className="w-full min-w-[820px] text-left">
               <thead className="border-b text-sm text-muted-foreground">
                 <tr>
                   <th className="py-3">Asset</th>
@@ -61,6 +63,7 @@ export function PortfolioHoldings() {
                   <th className="py-3 text-right">Current price</th>
                   <th className="py-3 text-right">Market value</th>
                   <th className="py-3 text-right">P&amp;L</th>
+                  <th className="py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -88,6 +91,14 @@ export function PortfolioHoldings() {
                       <td className="py-4 text-right">${marketValue.toFixed(2)}</td>
                       <td className={`py-4 text-right ${profitLoss < 0 ? "text-destructive" : "text-primary"}`}>
                         {profitLoss < 0 ? "-" : "+"}${Math.abs(profitLoss).toFixed(2)}
+                      </td>
+                      <td className="py-4 text-right">
+                        <Link
+                          to={`/trade/${holding.symbol}`}
+                          className={buttonVariants()}
+                        >
+                          Trade
+                        </Link>
                       </td>
                     </tr>
                   );
