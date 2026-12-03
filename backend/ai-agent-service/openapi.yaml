@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: AI Agent Service
+  version: 1.0.0
+  description: >
+    Groq-powered assistant for the Paper Trade app. It uses read-only tools
+    (quotes, holdings, transactions) and never places orders. Set AI_MODE=mock
+    to answer without calling Groq.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:3003
+    description: AI Agent Service (direct)
+  - url: http://localhost:3000
+    description: Through the API Gateway
+tags:
+  - name: AI
+  - name: Health
+security:
+  - ApiKeyAuth: []
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Service health (used by the gateway)
+      security: []
+      responses:
+        '200':
+          description: The service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/ai/health:
+    get:
+      tags: [Health]
+      operationId: getAiHealth
+      summary: Service health under the /api/ai prefix
+      security: []
+      responses:
+        '200':
+          description: The service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/ai/ask:
+    post:
+      tags: [AI]
+      operationId: askAi
+      summary: Ask a simple question (no tools)
+      requestBody:
+        $ref: '#/components/requestBodies/Question'
+      responses:
+        '200':
+          $ref: '#/components/responses/AiAnswer'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '502':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /api/ai/chat:
+    post:
+      tags: [AI]
+      operationId: chatWithTools
+      summary: Ask a question; the AI may call read-only tools first
+      description: Tools are get_quote, get_holdings, and get_transactions.
+      requestBody:
+        $ref: '#/components/requestBodies/Question'
+      responses:
+        '200':
+          $ref: '#/components/responses/AiAnswer'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '502':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+  requestBodies:
+    Question:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [question]
+            properties:
+              question:
+                type: string
+                minLength: 2
+                maxLength: 500
+                example: What is the price of BTC?
+  responses:
+    AiAnswer:
+      description: A structured answer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AiAnswer'
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          example: up
+        service:
+          type: string
+          example: ai-agent
+        mode:
+          type: string
+          enum: [live, mock]
+    AiAnswer:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [live, mock]
+        summary:
+          type: string
+        key_points:
+          type: array
+          items:
+            type: string
+        tools_used:
+          type: array
+          items:
+            type: string
+        disclaimer:
+          type: string
+    Error:
+      type: object
+      properties:
+        error:
+          type: string

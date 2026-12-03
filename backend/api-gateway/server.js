@@ -9,6 +9,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 const MARKET_SERVICE_URL = process.env.MARKET_SERVICE_URL || 'http://localhost:4001';
 const PORTFOLIO_SERVICE_URL = process.env.PORTFOLIO_SERVICE_URL || 'http://localhost:4002';
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:3003';
 const SERVICE_API_KEY = process.env.SERVICE_API_KEY || 'local-development-key';
 const openapiDocument = YAML.load(fileURLToPath(new URL('./openapi.yaml', import.meta.url)));
 
@@ -44,11 +45,12 @@ async function checkService(url) {
 }
 
 app.get('/api/health', async (req, res) => {
-  const [market, portfolio] = await Promise.all([
+  const [market, portfolio, ai] = await Promise.all([
     checkService(MARKET_SERVICE_URL),
     checkService(PORTFOLIO_SERVICE_URL),
+    checkService(AI_SERVICE_URL),
   ]);
-  const services = { market, portfolio };
+  const services = { market, portfolio, ai };
   const allUp = Object.values(services).every((status) => status === 'up');
 
   res.status(allUp ? 200 : 503).json({
@@ -78,6 +80,16 @@ app.use(createProxyMiddleware({
   on: {
     proxyReq: addServiceKey,
     error: proxyError('market'),
+  },
+}));
+
+// Forwards /api/ai requests to the AI Agent Service
+app.use(createProxyMiddleware({
+  target: AI_SERVICE_URL,
+  pathFilter: '/api/ai',
+  on: {
+    proxyReq: addServiceKey,
+    error: proxyError('ai'),
   },
 }));
 
