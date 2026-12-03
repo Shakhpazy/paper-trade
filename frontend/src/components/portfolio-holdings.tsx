@@ -75,7 +75,7 @@ export function PortfolioHoldings() {
                     <tr key={holding.id}>
                       <td className="py-4">
                         <div className="flex items-center gap-3">
-                          <img src={holding.logo_url} alt="" className="size-8" />
+                          <img src={holding.logo_url} alt="" className="size-8 object-contain" />
                           <div>
                             <p className="font-medium">{holding.symbol}</p>
                             <p className="text-sm text-muted-foreground">{holding.name}</p>

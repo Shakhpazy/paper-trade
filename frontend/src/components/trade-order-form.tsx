@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAccountCash } from "@/hooks/accountData";
 import type { Asset } from "@/services/api";
 import { placeOrder } from "@/services/api";
 
@@ -11,6 +12,7 @@ type TradeOrderFormProps = {
 
 export function TradeOrderForm({ asset }: TradeOrderFormProps) {
   const queryClient = useQueryClient();
+  const accountQuery = useAccountCash();
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
   const [quantity, setQuantity] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -19,6 +21,7 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
 
   const price = Number(asset.last_price);
   const total = Number(quantity) * price;
+  const availableCash = Number(accountQuery.data?.cash_balance ?? 0);
 
   async function handleOrder() {
     const orderQuantity = Number(quantity);
@@ -59,6 +62,22 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
           <h2 className="mt-1 text-xl font-semibold">Trade {asset.symbol}</h2>
         </div>
         <p className="font-medium">${price.toFixed(2)}</p>
+      </div>
+
+      <div className="mt-5 rounded-xl border bg-muted/30 px-4 py-3">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">Cash available</p>
+          <p className="font-semibold tabular-nums">
+            {accountQuery.isPending
+              ? "Loading..."
+              : accountQuery.isError
+                ? "Unavailable"
+                : availableCash.toLocaleString(undefined, { style: "currency", currency: "USD" })}
+          </p>
+        </div>
+        {side === "BUY" && total > availableCash && (
+          <p className="mt-2 text-xs text-destructive">This order is above your available cash.</p>
+        )}
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-2">

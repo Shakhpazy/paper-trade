@@ -31,7 +31,7 @@ export default function TradeTicker() {
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Paper account</p>
                 <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Trade</h1>
                 <div className="mt-2 flex items-center gap-4">
-                    <img src={asset.logo_url} alt={asset.name} className="w-12 h-12" />
+                    <img src={asset.logo_url} alt={asset.name} className="size-12 object-contain" />
                     <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
                     {asset.name} ({asset.symbol}) · ${Number(asset.last_price).toFixed(2)}
                     {!isLive && " · Last saved price"}

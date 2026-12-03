@@ -5,10 +5,15 @@ import YAML from "yamljs"
 import { fileURLToPath } from "node:url"
 import {
     DEMO_USER_ID,
+    createWatchlistItem,
     createOrder,
+    deleteWatchlistItem,
     getAccountCash,
     getHoldings,
-    getTransactions
+    getTransactions,
+    getWatchlist,
+    getWatchlistItem,
+    updateWatchlistItem
 } from "./data/store.js"
 
 const app = express()
@@ -96,6 +101,114 @@ app.get("/api/transactions", async (req, res) => {
     }
 })
 
+app.get("/api/watchlist", async (req, res) => {
+    try {
+        res.json(await getWatchlist(DEMO_USER_ID))
+    } catch (error) {
+        console.error("Failed to retrieve watchlist:", error)
+        res.status(500).json({ error: "Failed to retrieve watchlist" })
+    }
+})
+
+app.get("/api/watchlist/:id", async (req, res) => {
+    try {
+        const item = await getWatchlistItem(DEMO_USER_ID, req.params.id)
+        if (!item) return res.status(404).json({ error: "Watchlist item not found" })
+        res.json(item)
+    } catch (error) {
+        console.error("Failed to retrieve watchlist item:", error)
+        res.status(500).json({ error: "Failed to retrieve watchlist item" })
+    }
+})
+
+app.post("/api/watchlist", async (req, res) => {
+    const assetId = Number(req.body.assetId)
+    const targetPrice = Number(req.body.targetPrice)
+    const notes = typeof req.body.notes === "string" ? req.body.notes.trim() : ""
+
+    if (!Number.isInteger(assetId) || assetId <= 0) {
+        return res.status(400).json({ error: "Invalid asset" })
+    }
+    if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
+        return res.status(400).json({ error: "Target price must be greater than zero" })
+    }
+    if (notes.length > 240) {
+        return res.status(400).json({ error: "Notes must be 240 characters or fewer" })
+    }
+
+    try {
+        const asset = await getAssetById(assetId)
+        if (!asset) return res.status(404).json({ error: "Asset not found" })
+
+        const item = await createWatchlistItem(
+            DEMO_USER_ID,
+            asset,
+            targetPrice,
+            notes
+        )
+        res.status(201).json(item)
+    } catch (error) {
+        if (error.message === "WATCHLIST_ITEM_EXISTS") {
+            return res.status(409).json({ error: "Asset is already on the watchlist" })
+        }
+        if (error.message === "MARKET_SERVICE_UNAVAILABLE") {
+            return res.status(503).json({ error: "Market service is temporarily unavailable" })
+        }
+
+        console.error("Failed to create watchlist item:", error)
+        res.status(500).json({ error: "Failed to create watchlist item" })
+    }
+})
+
+app.patch("/api/watchlist/:id", async (req, res) => {
+    const hasTargetPrice = Object.hasOwn(req.body, "targetPrice")
+    const hasNotes = Object.hasOwn(req.body, "notes")
+
+    if (!hasTargetPrice && !hasNotes) {
+        return res.status(400).json({ error: "Provide a targetPrice or notes to update" })
+    }
+
+    const updates = {}
+    if (hasTargetPrice) {
+        const targetPrice = Number(req.body.targetPrice)
+        if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
+            return res.status(400).json({ error: "Target price must be greater than zero" })
+        }
+        updates.targetPrice = targetPrice
+    }
+
+    if (hasNotes) {
+        if (typeof req.body.notes !== "string") {
+            return res.status(400).json({ error: "Notes must be text" })
+        }
+        const notes = req.body.notes.trim()
+        if (notes.length > 240) {
+            return res.status(400).json({ error: "Notes must be 240 characters or fewer" })
+        }
+        updates.notes = notes
+    }
+
+    try {
+        const item = await updateWatchlistItem(DEMO_USER_ID, req.params.id, updates)
+        if (!item) return res.status(404).json({ error: "Watchlist item not found" })
+        res.json(item)
+    } catch (error) {
+        console.error("Failed to update watchlist item:", error)
+        res.status(500).json({ error: "Failed to update watchlist item" })
+    }
+})
+
+app.delete("/api/watchlist/:id", async (req, res) => {
+    try {
+        const deleted = await deleteWatchlistItem(DEMO_USER_ID, req.params.id)
+        if (!deleted) return res.status(404).json({ error: "Watchlist item not found" })
+        res.status(204).end()
+    } catch (error) {
+        console.error("Failed to delete watchlist item:", error)
+        res.status(500).json({ error: "Failed to delete watchlist item" })
+    }
+})
+
 app.post("/api/orders", async (req, res) => {
     const assetId = Number(req.body.assetId)
     const type = String(req.body.type).toUpperCase()
@@ -138,6 +251,14 @@ app.post("/api/orders", async (req, res) => {
         console.error("Failed to create order:", error)
         res.status(500).json({ error: "Failed to create order" })
     }
+})
+
+app.use((error, req, res, next) => {
+    if (error instanceof SyntaxError && "body" in error) {
+        return res.status(400).json({ error: "Request body must contain valid JSON" })
+    }
+
+    next(error)
 })
 
 app.listen(port, () => {
