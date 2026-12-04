@@ -13,11 +13,6 @@ const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:3003';
 const SERVICE_API_KEY = process.env.SERVICE_API_KEY || 'local-development-key';
 const openapiDocument = YAML.load(fileURLToPath(new URL('./openapi.yaml', import.meta.url)));
 
-// Adds the shared key so the services know the request came through the gateway
-function addServiceKey(proxyReq) {
-  proxyReq.setHeader('x-api-key', SERVICE_API_KEY);
-}
-
 // Set the internal key on the server-side request before proxying. This works
 // consistently for requests with bodies while keeping the key out of React.
 function attachServiceKey(req, res, next) {
@@ -36,6 +31,7 @@ app.get('/', (req, res) => {
 async function checkService(url) {
   try {
     const response = await fetch(`${url}/health`, {
+      headers: { 'x-api-key': SERVICE_API_KEY },
       signal: AbortSignal.timeout(2000),
     });
     return response.ok ? 'up' : 'down';
@@ -76,9 +72,9 @@ function proxyError(serviceName) {
 // Forwards /api/assets requests to the market service
 app.use(createProxyMiddleware({
   target: MARKET_SERVICE_URL,
-  pathFilter: '/api/assets',
+  pathFilter: (path) => path === '/api/assets' || path.startsWith('/api/assets/'),
+  proxyTimeout: 10000,
   on: {
-    proxyReq: addServiceKey,
     error: proxyError('market'),
   },
 }));
@@ -86,22 +82,26 @@ app.use(createProxyMiddleware({
 // Forwards /api/ai requests to the AI Agent Service
 app.use(createProxyMiddleware({
   target: AI_SERVICE_URL,
-  pathFilter: '/api/ai',
+  pathFilter: (path) => path === '/api/ai' || path.startsWith('/api/ai/'),
+  proxyTimeout: 30000,
   on: {
-    proxyReq: addServiceKey,
     error: proxyError('ai'),
   },
 }));
 
-// Forwards every other /api request to the portfolio service
+// Forwards the account and trading routes to the portfolio service
 app.use(createProxyMiddleware({
   target: PORTFOLIO_SERVICE_URL,
-  pathFilter: '/api',
+  pathFilter: (path) => ['/api/account', '/api/holdings', '/api/transactions', '/api/orders', '/api/watchlist'].some(
+    (route) => path === route || path.startsWith(route + '/')
+  ),
+  proxyTimeout: 15000,
   on: {
-    proxyReq: addServiceKey,
     error: proxyError('portfolio'),
   },
 }));
+
+app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.listen(port, () => {
   console.log(`API Gateway listening on port ${port}`);

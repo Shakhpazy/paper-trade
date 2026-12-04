@@ -80,6 +80,9 @@ export type AiAnswer = {
   summary: string;
   key_points: string[];
   tools_used: string[];
+  toolsUsed?: { tool: string; args: { symbol?: string } }[];
+  symbols?: string[];
+  aiGenerated?: boolean;
   disclaimer: string;
 };
 
@@ -94,8 +97,10 @@ type OrderError = {
 };
 
 async function getErrorMessage(response: Response, fallback: string) {
+  if (response.status === 502 || response.status === 504) return fallback;
+
   const data = (await response.json().catch(() => ({}))) as OrderError;
-  return data.error || fallback;
+  return data?.error || fallback;
 }
 
 // Market data (public)
@@ -104,7 +109,7 @@ export async function fetchAssets(): Promise<Asset[]> {
   const response = await fetch(`${apiUrl}/api/assets`);
 
   if (!response.ok) {
-    throw new Error("Failed to fetch assets");
+    throw new Error(await getErrorMessage(response, "Market data is temporarily unavailable."));
   }
 
   return response.json();
@@ -123,7 +128,7 @@ export async function fetchLivePrices(): Promise<LivePrice[]> {
 }
 
 export async function fetchLivePrice(symbol: string): Promise<LivePrice> {
-  const response = await fetch(`${apiUrl}/api/assets/live/${symbol}`);
+  const response = await fetch(`${apiUrl}/api/assets/live/${encodeURIComponent(symbol)}`);
 
   if (!response.ok) {
     throw new Error("Live price is not available");
@@ -177,8 +182,7 @@ export async function placeOrder(order: OrderInput) {
   );
 
   if (!response.ok) {
-    const data: OrderError = await response.json();
-    throw new Error(data.error || "Failed to place order");
+    throw new Error(await getErrorMessage(response, "Paper trading is temporarily unavailable. Try again shortly."));
   }
 
   return response.json();
@@ -188,7 +192,7 @@ export async function fetchWatchlist(): Promise<WatchlistItem[]> {
   const response = await fetch(`${apiUrl}/api/watchlist`);
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response, "Failed to fetch watchlist"));
+    throw new Error(await getErrorMessage(response, "Your watchlist is temporarily unavailable."));
   }
 
   return response.json();
@@ -204,7 +208,7 @@ export async function createWatchlistItem(
   });
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response, "Failed to add watchlist item"));
+    throw new Error(await getErrorMessage(response, "Could not add this asset. Try again shortly."));
   }
 
   return response.json();
@@ -221,7 +225,7 @@ export async function updateWatchlistItem(
   });
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response, "Failed to update watchlist item"));
+    throw new Error(await getErrorMessage(response, "Could not update this asset. Try again shortly."));
   }
 
   return response.json();
@@ -233,7 +237,7 @@ export async function deleteWatchlistItem(id: string): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response, "Failed to delete watchlist item"));
+    throw new Error(await getErrorMessage(response, "Could not remove this asset. Try again shortly."));
   }
 }
 
@@ -242,10 +246,12 @@ export async function askAiAgent(question: string): Promise<AiAnswer> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),
+  }).catch(() => {
+    throw new Error("Could not connect to the assistant. Try again shortly.");
   });
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response, "Failed to get an AI answer"));
+    throw new Error(await getErrorMessage(response, "The assistant is temporarily unavailable. Try again shortly."));
   }
 
   return response.json();

@@ -3,7 +3,7 @@ import { Link } from "react-router"
 import { buttonVariants } from "@/components/ui/button"
 
 export default function Trade() {
-  const { data: assets = [], isPending, isError, error } = useLiveAssets()
+  const { data: assets = [], isPending, isError, error, isPriceError } = useLiveAssets()
 
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
@@ -18,8 +18,11 @@ export default function Trade() {
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
         <h2 className="font-semibold">Live assets</h2>
 
-        {isPending && <p className="mt-4 text-sm text-muted-foreground">Loading assets...</p>}
-        {isError && <p className="mt-4 text-sm text-destructive">{error.message}</p>}
+        {isPending && <p className="mt-4 text-sm text-muted-foreground" role="status">Loading assets...</p>}
+        {isError && <p className="mt-4 text-sm text-destructive" role="alert">{error.message}</p>}
+        {isPriceError && assets.length > 0 && (
+          <p className="mt-4 text-sm text-muted-foreground" role="status">Price updates are unavailable. Showing the last available prices.</p>
+        )}
         {!isPending && !isError && assets.length === 0 && (
           <p className="mt-4 text-sm text-muted-foreground">No assets found.</p>
         )}

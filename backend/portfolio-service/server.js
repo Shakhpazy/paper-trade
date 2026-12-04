@@ -24,14 +24,13 @@ const serviceHeaders = { "x-api-key": serviceApiKey }
 const openapiDocument = YAML.load(fileURLToPath(new URL("./openapi.yaml", import.meta.url)))
 
 app.use(cors())
-app.use(express.json())
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true }))
 
 app.get("/health", (req, res) => {
     res.json({ status: "up", service: "portfolio" })
 })
 
-app.use("/api", (req, res, next) => {
+app.use((req, res, next) => {
     if (req.headers["x-api-key"] !== serviceApiKey) {
         return res.status(401).json({ error: "Invalid API key" })
     }
@@ -39,10 +38,17 @@ app.use("/api", (req, res, next) => {
     next()
 })
 
+app.use(express.json())
+
+function readNumber(value) {
+    return typeof value === "number" || typeof value === "string" ? Number(value) : NaN
+}
+
 async function getLatestPrices() {
     try {
         const response = await fetch(`${marketServiceUrl}/api/assets/live`, {
-            headers: serviceHeaders
+            headers: serviceHeaders,
+            signal: AbortSignal.timeout(4000)
         })
 
         if (!response.ok) return new Map()
@@ -56,13 +62,17 @@ async function getLatestPrices() {
 }
 
 async function getAssetById(assetId) {
-    const response = await fetch(`${marketServiceUrl}/api/assets/${assetId}`, {
-        headers: serviceHeaders
-    })
-
-    if (response.status === 404) return null
-    if (!response.ok) throw new Error("MARKET_SERVICE_UNAVAILABLE")
-    return response.json()
+    try {
+        const response = await fetch(`${marketServiceUrl}/api/assets/${assetId}`, {
+            headers: serviceHeaders,
+            signal: AbortSignal.timeout(4000)
+        })
+        if (response.status === 404) return null
+        if (response.ok) return await response.json()
+    } catch (error) {
+        console.error("Failed to reach market service:", error.message)
+    }
+    throw new Error("MARKET_SERVICE_UNAVAILABLE")
 }
 
 app.get("/api/account", async (req, res) => {
@@ -122,16 +132,20 @@ app.get("/api/watchlist/:id", async (req, res) => {
 })
 
 app.post("/api/watchlist", async (req, res) => {
-    const assetId = Number(req.body.assetId)
-    const targetPrice = Number(req.body.targetPrice)
-    const notes = typeof req.body.notes === "string" ? req.body.notes.trim() : ""
+    const { assetId: requestedAsset, targetPrice: requestedPrice, notes: requestedNotes = "" } = req.body ?? {}
+    const assetId = readNumber(requestedAsset)
+    const targetPrice = readNumber(requestedPrice)
 
-    if (!Number.isInteger(assetId) || assetId <= 0) {
+    if (!Number.isSafeInteger(assetId) || assetId <= 0) {
         return res.status(400).json({ error: "Invalid asset" })
     }
     if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
         return res.status(400).json({ error: "Target price must be greater than zero" })
     }
+    if (typeof requestedNotes !== "string") {
+        return res.status(400).json({ error: "Notes must be text" })
+    }
+    const notes = requestedNotes.trim()
     if (notes.length > 240) {
         return res.status(400).json({ error: "Notes must be 240 characters or fewer" })
     }
@@ -161,8 +175,9 @@ app.post("/api/watchlist", async (req, res) => {
 })
 
 app.patch("/api/watchlist/:id", async (req, res) => {
-    const hasTargetPrice = Object.hasOwn(req.body, "targetPrice")
-    const hasNotes = Object.hasOwn(req.body, "notes")
+    const body = req.body ?? {}
+    const hasTargetPrice = Object.hasOwn(body, "targetPrice")
+    const hasNotes = Object.hasOwn(body, "notes")
 
     if (!hasTargetPrice && !hasNotes) {
         return res.status(400).json({ error: "Provide a targetPrice or notes to update" })
@@ -170,7 +185,7 @@ app.patch("/api/watchlist/:id", async (req, res) => {
 
     const updates = {}
     if (hasTargetPrice) {
-        const targetPrice = Number(req.body.targetPrice)
+        const targetPrice = readNumber(body.targetPrice)
         if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
             return res.status(400).json({ error: "Target price must be greater than zero" })
         }
@@ -178,10 +193,10 @@ app.patch("/api/watchlist/:id", async (req, res) => {
     }
 
     if (hasNotes) {
-        if (typeof req.body.notes !== "string") {
+        if (typeof body.notes !== "string") {
             return res.status(400).json({ error: "Notes must be text" })
         }
-        const notes = req.body.notes.trim()
+        const notes = body.notes.trim()
         if (notes.length > 240) {
             return res.status(400).json({ error: "Notes must be 240 characters or fewer" })
         }
@@ -210,11 +225,12 @@ app.delete("/api/watchlist/:id", async (req, res) => {
 })
 
 app.post("/api/orders", async (req, res) => {
-    const assetId = Number(req.body.assetId)
-    const type = String(req.body.type).toUpperCase()
-    const quantity = Number(req.body.quantity)
+    const body = req.body ?? {}
+    const assetId = readNumber(body.assetId)
+    const type = typeof body.type === "string" ? body.type.toUpperCase() : ""
+    const quantity = readNumber(body.quantity)
 
-    if (!Number.isInteger(assetId) || assetId <= 0) {
+    if (!Number.isSafeInteger(assetId) || assetId <= 0) {
         return res.status(400).json({ error: "Invalid asset" })
     }
     if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -235,6 +251,9 @@ app.post("/api/orders", async (req, res) => {
         if (!Number.isFinite(price) || price <= 0) {
             return res.status(409).json({ error: "Asset price is not available" })
         }
+        if (!Number.isFinite(quantity * price)) {
+            return res.status(400).json({ error: "Order total is too large" })
+        }
 
         const order = await createOrder(DEMO_USER_ID, asset, type, quantity, price)
         res.status(201).json(order)
@@ -253,12 +272,16 @@ app.post("/api/orders", async (req, res) => {
     }
 })
 
-app.use((error, req, res, next) => {
-    if (error instanceof SyntaxError && "body" in error) {
+app.use((_req, res) => res.status(404).json({ error: "Not found" }))
+app.use((error, _req, res, _next) => {
+    if (error.type === "entity.parse.failed") {
         return res.status(400).json({ error: "Request body must contain valid JSON" })
     }
-
-    next(error)
+    if (error.status === 400) return res.status(400).json({ error: "Invalid request" })
+    if (error.status === 413) return res.status(413).json({ error: "Request body is too large" })
+    if (error.status === 415) return res.status(415).json({ error: "Unsupported request encoding" })
+    console.error("Portfolio request failed:", error.message)
+    res.status(500).json({ error: "Something went wrong" })
 })
 
 app.listen(port, () => {

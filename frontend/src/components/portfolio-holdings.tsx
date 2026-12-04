@@ -17,11 +17,11 @@ export function PortfolioHoldings() {
   const isError = accountQuery.isError || holdingsQuery.isError;
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading portfolio...</p>;
+    return <p className="text-sm text-muted-foreground" role="status">Loading portfolio...</p>;
   }
 
   if (isError) {
-    return <p className="text-sm text-destructive">Failed to load portfolio.</p>;
+    return <p className="text-sm text-destructive" role="alert">Portfolio is temporarily unavailable.</p>;
   }
 
   return (

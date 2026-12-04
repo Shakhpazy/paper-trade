@@ -13,14 +13,13 @@ const serviceApiKey = process.env.SERVICE_API_KEY || "local-development-key"
 const openapiDocument = YAML.load(fileURLToPath(new URL("./openapi.yaml", import.meta.url)))
 
 app.use(cors())
-app.use(express.json())
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true }))
 
 app.get("/health", (req, res) => {
     res.json({ status: "up", service: "market" })
 })
 
-app.use("/api", (req, res, next) => {
+app.use((req, res, next) => {
     if (req.headers["x-api-key"] !== serviceApiKey) {
         return res.status(401).json({ error: "Invalid API key" })
     }
@@ -49,6 +48,10 @@ app.get("/api/assets/live", (req, res) => {
 
 app.get("/api/assets/live/:symbol", (req, res) => {
     const symbol = req.params.symbol.toUpperCase()
+    if (!/^[A-Z0-9.-]{1,10}$/.test(symbol)) {
+        return res.status(400).json({ error: "Invalid ticker symbol" })
+    }
+
     const livePrice = latestPrices.get(symbol)
 
     if (!livePrice) {
@@ -65,7 +68,7 @@ app.get("/api/assets/live/:symbol", (req, res) => {
 app.get("/api/assets/:id", async (req, res) => {
     const id = Number(req.params.id)
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id <= 0) {
         return res.status(400).json({ error: "Invalid asset ID" })
     }
 
@@ -76,6 +79,13 @@ app.get("/api/assets/:id", async (req, res) => {
     }
 
     res.json(asset)
+})
+
+app.use((_req, res) => res.status(404).json({ error: "Not found" }))
+app.use((error, _req, res, _next) => {
+    if (error.status === 400) return res.status(400).json({ error: "Invalid request" })
+    console.error("Market request failed:", error.message)
+    res.status(500).json({ error: "Something went wrong" })
 })
 
 async function saveLatestPrices() {

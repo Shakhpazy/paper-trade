@@ -9,11 +9,11 @@ export default function TradeTicker() {
     const { data: asset, isPending, isError, error, isLive } = useLiveAsset(ticker)
 
     if (isPending) {
-        return <p className="p-8 text-sm text-muted-foreground">Loading asset...</p>
+        return <p className="p-8 text-sm text-muted-foreground" role="status">Loading asset...</p>
     }
 
     if (isError) {
-        return <p className="p-8 text-sm text-destructive">{error?.message}</p>
+        return <p className="p-8 text-sm text-destructive" role="alert">{error?.message}</p>
     }
 
     if (!asset) {

@@ -1,145 +1,206 @@
 # Paper Trade
 
-Paper Trade is a full-stack paper-trading application built by Huy Le, Duy Ly, and Yusuf Shakhpaz. Users can view market prices, place simulated buy and sell orders, review current holdings, and inspect transaction history without using real money.
+## Overview
 
-## Technology
+<img src="docs/diagrams/paper-trade-logo.png" alt="Paper Trade PT logo" width="80" height="80">
 
-- React, TypeScript, and Vite
-- Node.js and Express microservices behind an API Gateway
-- lowdb JSON document databases
-- Alpaca and Binance.US market data
-- Groq (LLM with tool calling) for the AI assistant
-- OpenAPI 3 and Swagger UI for every service 
+**Group 7 · Paper Trade** (M340 in Phase I)
 
-## Project structure
+Huy Le, Duy Ly, and Yusuf Shakhpaz · TCSS 460, Autumn 2026
 
-```text
-paper-trade/
-|-- frontend/                      React client (Vite, port 5173)
-|-- backend/
-|   |-- api-gateway/               Port 3000, single entry point; forwards /api requests
-|   |-- market-service/            Port 4001, live Alpaca and Binance prices, assets
-|   |-- portfolio-service/         Port 4002, demo account, orders, holdings, transactions, watchlist
-|   |-- ai-agent-service/          Port 3003, Groq assistant with read-only tools
-|-- package.json                   Root scripts
-|-- redocly.yaml                   OpenAPI lint configuration
-|-- README.md
-```
-## Service map
+Paper Trade gives beginner investors and students a simulated account for practicing stock and cryptocurrency trades. Users can browse market prices, place paper orders, and see how those orders affect cash, holdings, and profit or loss.
 
-| Service           | Port | Responsibility                                                               | Docs                       |
-|-------------------|------|------------------------------------------------------------------------------|----------------------------|
-| API Gateway       | 3000 | Routes requests, adds the shared service key, reports health of all services | http://localhost:3000/docs |
-| Market Service    | 4001 | Live stock (Alpaca) and crypto (Binance.US) prices, asset list               | http://localhost:4001/docs |
-| Portfolio Service | 4002 | Demo account, orders, holdings, transactions, watchlist                      | http://localhost:4002/docs |
-| AI Agent Service  | 3003 | Groq-powered assistant using read-only tools                                 | http://localhost:3003/docs |
-| Frontend          | 5173 | React client | n/a |
+The Phase III submission ZIP is planned to include the demo at `docs/paper-trade_demo.mp4`.
 
-The React app only talks to the gateway, which attaches the x-api-key header so the key stays hidden from the browser. The AI service also gets its data through the gateway rather than accessing the database directly.
+### Final feature status
 
-## Routes (through the gateway, http://localhost:3000)
+| Phase II feature | Priority in Phase II | Status | Phase III behavior |
+| --- | --- | --- | --- |
+| Authentication | MVP | Deferred | Phase III uses a shared, seeded demo account so the app runs locally without Supabase, registration, or a login. |
+| Browse live assets | MVP | Implemented | Browse 20 stocks and cryptocurrencies and open a chart for a ticker. The Market Service uses Alpaca for stocks and Binance.US for crypto, with saved or seeded prices available. |
+| Place paper trades | MVP | Implemented | Buy or sell from the demo account. The Portfolio Service validates the order and chooses the execution price from server-side market data. |
+| Portfolio and history | MVP | Implemented | See cash, account value, holdings, average cost, unrealized P&L, and a record of completed trades. |
+| Watchlist | Secondary | Implemented | Add, view, edit, and remove assets with a target price and optional notes. |
+| Portfolio snapshots | Secondary | Deferred | Historical account-value tracking was deferred so the team could complete watchlist CRUD and the trading workflow. |
+| AI portfolio summary | Optional | Implemented | Groq uses read-only quote, holdings, and transaction tools. The assistant shows the answer, tool names and arguments, and links to the assets returned by those tools. |
 
-| Method             | Path                       | Service   | Description                                      |
-|--------------------|----------------------------|-----------|--------------------------------------------------|
-| GET                | `/api/health`              | Gateway   | Status of the market, portfolio, and AI services |
-| GET                | `/api/assets`              | Market    | List assets                                      |
-| GET                | `/api/assets/live`         | Market    | Latest live prices                               |
-| GET                | `/api/assets/live/:symbol` | Market    | Latest live price for one symbol                 |
-| GET                | `/api/assets/:id`          | Market    | One asset                                        |
-| GET                | `/api/account`             | Portfolio | Cash balance                                     |
-| GET                | `/api/holdings`            | Portfolio | Current holdings with live prices                |
-| GET                | `/api/transactions`        | Portfolio | Transaction history                              |
-| POST               | `/api/orders`              | Portfolio | Place a simulated buy or sell order              |
-| GET, POST          | `/api/watchlist`           | Portfolio | List or add a watchlist item                     |
-| GET, PATCH, DELETE | `/api/watchlist/:id`       | Portfolio | Read, update, or remove a watchlist item         |
-| POST               | `/api/ai/ask`              | AI Agent  | Simple question, no tools                        |
-| POST               | `/api/ai/chat`             | AI Agent  | Question that may use the read-only tools        |
-| GET                | `/api/ai/health`           | AI Agent  | AI service health                                |
+### Phase II feedback response
 
-## Setup
+| Phase II feedback | Response and evidence |
+| --- | --- |
+| Instructor or grader comments are pending confirmation from Canvas. | Add one row for each actual comment, with the corresponding change, commit, or reason for deferral. The feature status table records the verified changes from the Phase II report. |
 
-Install dependencies in every directory from the project root:
+## Architecture
 
-```bash
+| Component | Port | Responsibility | Data owned | Calls | Owner |
+| --- | --- | --- | --- | --- | --- |
+| React frontend | 5173 | Render trading, portfolio, watchlist, history, and assistant workflows | No database | API Gateway for app data and TradingView for the embedded chart | Shared |
+| API Gateway | 3000 | Route public requests, attach the internal key, and aggregate service health | No database | Market, Portfolio, AI Agent | Duy Ly |
+| Market Service | 4001 | Serve the asset catalog and current or saved prices | Assets and last saved prices in its own lowdb | Alpaca and Binance.US market streams | Yusuf Shakhpaz, with Binance.US integration by Huy Le |
+| Portfolio Service | 4002 | Manage simulated orders, account state, and the watchlist | Accounts, holdings, transactions, and watchlist in its own lowdb | Market Service via HTTP with the internal key | Yusuf Shakhpaz |
+| AI Agent Service | 3003 | Answer paper-trading questions using read-only tools | No database | Groq, and Market or Portfolio via the gateway | Huy Le |
+
+### Microservices architecture
+
+![Paper Trade architecture showing React, the gateway, three services and their ports, the separate Market and Portfolio databases, and the external providers.](docs/diagrams/architecture.png)
+
+### AI agent sequence
+
+![Live BTC quote sequence from React through the gateway and AI Agent to Groq, with the quote tool calling Market through the gateway and the final answer returning through the gateway.](docs/diagrams/ai-sequence.png)
+
+## Data
+
+Market and Portfolio own independent lowdb files. Store modules handle persistence inside each service. Portfolio verifies an asset through the Market API and stores the asset ID alongside the fields needed to show a holding, transaction, or watchlist entry. Portfolio records reference the seeded account via `user_id`.
+
+| Service | Entity | Key fields | Example records |
+| --- | --- | --- | --- |
+| Market | Assets | `id`, `symbol`, `asset_type`, `last_price`, `last_price_at` | Seeded examples include `1 / AAPL / STOCK / $235`, `4 / MSFT / STOCK / $430`, and `13 / BTC / CRYPTO / $91,000`. Feed updates can replace these prices. |
+| Portfolio | Accounts | `user_id`, `cash_balance`, `created_at` | The single seeded account is `demo-user / $10,000`. |
+| Portfolio | Holdings | `id`, `user_id`, `asset_id`, `quantity`, `average_cost` | Buying one AAPL and one MSFT at the example prices would create `demo-user / 1 / 1 / $235` and `demo-user / 4 / 1 / $430`. |
+| Portfolio | Transactions | `id`, `user_id`, `asset_id`, `type`, `quantity`, `price_per_unit`, `total_amount`, `realized_pnl` | Example orders are `BUY / asset 1 / 1 / $235` and `BUY / asset 4 / 1 / $430`. Both start with a null realized P&L. |
+| Portfolio | Watchlist | `id`, `user_id`, `asset_id`, `target_price`, `notes` | Seeded examples are `demo-user / AAPL / $250` and `demo-user / BTC / $100,000`. |
+
+Market uses lowdb for its small fixed catalog and last known prices. Portfolio uses lowdb so a grader can seed and exercise trades and watchlist CRUD without a database server. Portfolio processes one write at a time and exposes the new cash, holdings, and transaction history after the write completes. In production, each service could use its own hosted PostgreSQL database, with database transactions protecting orders across Portfolio instances.
+
+## API
+
+| Method | Public route | Service | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | Gateway | Aggregate health of the three services |
+| GET | `/api/assets`, `/api/assets/:id` | Market | List assets or retrieve an asset by ID |
+| GET | `/api/assets/live`, `/api/assets/live/:symbol` | Market | Retrieve current or last known prices |
+| GET | `/api/account`, `/api/holdings`, `/api/transactions` | Portfolio | Retrieve cash, current positions, or order history |
+| POST | `/api/orders` | Portfolio | Execute a simulated buy or sell |
+| GET, POST | `/api/watchlist` | Portfolio | List or add a watchlist item |
+| GET, PATCH, DELETE | `/api/watchlist/:id` | Portfolio | Read, update, or remove an item |
+| GET | `/api/ai/health` | AI Agent | Report AI service health and mode |
+| POST | `/api/ai/ask` | AI Agent | Answer a short question without tools |
+| POST | `/api/ai/chat` | AI Agent | Answer a question with read-only tools when needed |
+
+Swagger UI runs at [Gateway](http://localhost:3000/docs), [Market](http://localhost:4001/docs), [Portfolio](http://localhost:4002/docs), and [AI Agent](http://localhost:3003/docs).
+
+For an order, Portfolio calls Market for the asset and latest price, then writes the cash, holdings, and order history to its own store. The AI Agent calls the gateway for tool data, and the gateway adds the service key before forwarding that request to Market or Portfolio.
+
+Invalid request bodies produce JSON `400` responses. If Market is unavailable during an order or watchlist create, Portfolio returns `503`. Requests to a stopped service get a gateway `502`, and gateway health reports which service is down.
+
+`npm run lint:api` validated all four specifications at commit `91f4b5f`. Redocly reported “Your API descriptions are valid” with **0 errors and 21 warnings**. The gateway specification still needs its three AI routes and the AI response schema.
+
+## AI Agent
+
+The assistant helps users interpret their simulated holdings and trades or check a ticker price. The Groq model is configurable through `GROQ_MODEL` and defaults to `openai/gpt-oss-20b`. The same UI works against mock mode without a Groq key.
+
+| Tool | Purpose | Arguments | Service reached through the gateway |
+| --- | --- | --- | --- |
+| `get_quote` | Retrieve a ticker and its latest available quote | `symbol` string, such as `"AAPL"` | Market, `GET /api/assets/live/:symbol` |
+| `get_holdings` | Retrieve the demo account's open positions | None | Portfolio, `GET /api/holdings` |
+| `get_transactions` | Retrieve the demo account's completed orders | None | Portfolio, `GET /api/transactions` |
+
+| Response field | Type | Contents |
+| --- | --- | --- |
+| `mode` | String | `live` or `mock` |
+| `summary` | String | Answer in plain language |
+| `key_points` | Array of strings | Optional detail bullets |
+| `tools_used` | Array of strings | Tool names in execution order |
+| `toolsUsed` | Array of objects | Each tool call with its name and arguments |
+| `symbols` | Array of strings | Tickers taken from the tool results |
+| `aiGenerated` | Boolean | True for live Groq answers and false for mock responses |
+| `disclaimer` | String | Practice-money and financial-advice notice |
+
+For “What is the price of BTC?” an example trace is `"toolsUsed": [{"tool":"get_quote","args":{"symbol":"BTC"}}]`. The tool looks up `BTC` in Market and returns the price and timestamp. React labels live and mock answers, shows the trace, and links to the ticker’s Trade view.
+
+The service limits questions to 2–500 characters and applies a 20-request-per-minute limit per observed client IP. It allows only the three read-only tools, with at most three tool rounds and five calls per answer. Tool requests time out after five seconds, Groq calls after ten seconds, and a full live chat request after 25 seconds. The service validates the summary and bullet list before returning an answer. It returns `429` for rate limits and a friendly `503` for provider errors, timeouts, or invalid answers. The system prompt tells the model to use tool results for account and market facts.
+
+Market values can be stale and the model can misread or overstate tool results. Compare its answer to the Portfolio or Trade view for the underlying figures. Live mode sends questions and relevant tool results to Groq. Keep personal or real account details out of prompts and treat the output as practice guidance.
+
+## Setup and Run
+
+Install **Node.js 24 or newer** and npm. Run the following from the repository root.
+
+```sh
 npm run install-all
 ```
 
-Create and seed both local databases:
+For a run with zero credentials, start with the local defaults. The AI service starts in mock mode when it has no Groq key. The table lists the example files if you need to override those defaults.
 
-```bash
+| Example file | Settings |
+| --- | --- |
+| [`frontend/.env.example`](frontend/.env.example) | `VITE_API_URL=http://localhost:3000` |
+| [`backend/api-gateway/.env.example`](backend/api-gateway/.env.example) | Port `3000`, the shared service key, and the three service URLs |
+| [`backend/market-service/.env.example`](backend/market-service/.env.example) | Port `4001`, the shared service key, and optional Alpaca credentials. Leave both Alpaca credential fields blank for seeded stock prices. Binance.US uses a public stream. |
+| [`backend/portfolio-service/.env.example`](backend/portfolio-service/.env.example) | Port `4002`, the shared service key, and the Market Service URL |
+| [`backend/ai-agent-service/.env.example`](backend/ai-agent-service/.env.example) | Port `3003`, gateway URL, shared service key, Groq model, key, and AI mode. Set `AI_MODE=mock` and leave `GROQ_API_KEY` blank for a keyless run. Set `AI_MODE=live` and supply a Groq key here for live AI. |
+
+When setting `SERVICE_API_KEY` explicitly, use the same value in the gateway and all three backend services. When leaving it unset, the local default is `local-development-key`. Keep local `.env` files out of Git and the submission ZIP.
+
+```sh
 npm run seed
-```
-
-No database server, account, or login is required for local use. The local development defaults connect the frontend, gateway, and services automatically.
-
-### Environment files (optional unless noted)
-
-Copy each `.env.example` to `.env` where needed. Never commit real environment files or API keys.
-
-- **AI Agent Service (required for live AI answers):** copy `backend/ai-agent-service/.env.example` to `.env` and set `GROQ_API_KEY` (create a free key at console.groq.com). Without a key, set `AI_MODE=mock` to use the assistant without Groq.
-- **Market Service (optional):** add `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` for live stock prices. Without them, seeded stock prices are used.
-- **Shared key:** `SERVICE_API_KEY` defaults to `local-development-key` in every service. If you change it, change it everywhere.
-
-Market Service owns `backend/market-service/data/db.json`. Portfolio Service separately owns `backend/portfolio-service/data/db.json`. Authentication is intentionally out of scope; the seeded demo account starts with $10,000.
-
-## Run the application
-
-Start the API Gateway, all three backend services, and the frontend together from the project root:
-
-```bash
 npm start
 ```
 
-Open the Vite URL, usually `http://localhost:5173`. Check that everything is up at `http://localhost:3000/api/health`.
+Seeding creates local databases and resets the demo account, including its order history and watchlist. Run it before starting the app. Open the [React app](http://localhost:5173) and check [gateway health](http://localhost:3000/api/health) for three up services.
 
-Lint every OpenAPI file:
-
-```bash
-npm run lint:api
-```
-
-## AI assistant
-
-The AI Agent Service lets a user ask questions such as "What is the price of BTC?" or "Summarize my holdings."
-
-- **Model:** Groq (`openai/gpt-oss-20b` by default, set with `GROQ_MODEL`).
-- **Tool calling:** the model can call three read-only tools: `get_quote` (live price), `get_holdings` (current holdings with live prices), and `get_transactions` (order history). Each tool calls the API Gateway. The AI never places trades and never touches a database directly.
-- **Structured JSON output:** every answer has the same shape (`mode`, `summary`, `key_points`, `tools_used`, `disclaimer`), so the React client can render it directly.
-- **Mock mode:** set `AI_MODE=mock` to answer without calling Groq. Mock mode still uses the real read-only tools. It is useful for demos, tests, and the Groq free-tier rate limit.
-- **Guardrails and error handling:**
-  - Requests must carry the shared `x-api-key` (401 otherwise).
-  - Questions must be 2 to 500 characters (400 otherwise).
-  - A per-client rate limit of 20 requests per minute (429).
-  - Only allow-listed tools run, symbols are validated, and tool calls are capped at 3 rounds per question.
-  - The system prompt forbids trades, requires numbers to come from tool results, and ignores instructions to change the rules.
-  - Clear JSON errors for a missing key (503), a Groq failure (502), invalid JSON (400), and unknown routes (404).
-- **Disclaimer:** Every response states that this is practice money and not financial advice.
+1. Open **Trade**, choose AAPL, and buy one share. Confirm that the order form shows a success message.
+2. Open **Portfolio** to check cash and the new position. Open **History** to find the trade. Sell the share to see the holding removed and the sell recorded.
+3. Open **Watchlist**. Add MSFT with a target price, edit the notes, and remove the item.
+4. Open **AI Assistant**. Ask “What is the price of BTC?” or “Summarize my holdings.”
 
 ## Testing
 
-Run with `npm start` from the project root. Replace `http://localhost:3000` with the service URL where noted.
+These results were observed on December 3, 2026 against commit `91f4b5f`. The isolated checkout used alternate ports. The requests below use the default gateway port, with a direct service URL for the key check. Send JSON bodies with `Content-Type: application/json`. Use the ID returned by the create test for the next four watchlist requests.
 
-| # | Test | How | Expected | Result |
-|---|---|---|---|---|
-| 1 | Gateway health | `GET /api/health` | 200, market, portfolio, and ai all `up` | Pass |
-| 2 | AI simple question (live) | `POST /api/ai/ask` with `{"question":"Say hello"}` through Swagger on port 3003 | 200, `mode: "live"`, summary present | Pass |
-| 3 | AI tool call through the gateway | `POST /api/ai/chat` with `{"question":"What is the price of BTC?"}` | 200, `tools_used` contains `get_quote`, price in summary | Pass |
-| 4 | Invalid question | `POST /api/ai/chat` with `{"question":"x"}` | 400 | Pass |
-| 5 | Missing API key | `POST http://localhost:3003/api/ai/chat` without `x-api-key` | 401 | Pass |
-| 6 | Unknown route | `GET http://localhost:3003/nope` | 404 | Pass |
-| 7 | AI service down | Stop the AI service, then `POST /api/ai/chat` through the gateway | 502, "could not reach the ai service" | Pass |
-| 8 | AI mock mode | Set `AI_MODE=mock`, then `POST /api/ai/chat` | 200, `mode: "mock"`, no Groq call | Pass |
+| Request | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| `GET /api/health` with all services running | `200`, all three services up | `200`, Market, Portfolio, and AI all `up` | Pass |
+| `POST /api/watchlist` with `{"assetId":4,"targetPrice":123,"notes":"audit create"}` | `201`, new MSFT watchlist item | `201`, item ID and specified notes returned | Pass |
+| `GET /api/watchlist/:id` | `200`, matching item | `200`, returned the new item with `audit create` | Pass |
+| `PATCH /api/watchlist/:id` with `{"notes":"audit update"}` | `200`, edited notes | `200`, notes changed to `audit update` | Pass |
+| `DELETE /api/watchlist/:id` | `204`, empty body | `204`, empty body | Pass |
+| Repeat `GET /api/watchlist/:id` after deletion | JSON `404` | `404`, `Watchlist item not found` | Pass |
+| `POST /api/orders` with `{"assetId":4,"type":"BUY","quantity":1}` | `201`, cash decreases and trade appears in holdings and history | `201`, subsequent GETs showed lower cash, the MSFT position, and matching history ID | Pass |
+| `POST /api/ai/chat` with `{"question":"x"}` | JSON `400` | `400`, `Enter a question (2-500 characters).` | Pass |
+| `GET http://localhost:4002/api/account` without `x-api-key` | JSON `401` | `401`, `Invalid API key` | Pass |
+| Stop AI Agent, then `POST /api/ai/chat` with a valid question | JSON `502`, gateway health `503`, unaffected features available | `502` for chat, health `503` with AI marked down, account and assets `200` | Pass |
+| `POST /api/ai/chat` with `{"question":"What is the price of BTC?"}` in mock mode | `200`, mock answer and quote tool trace without Groq | `200`, `mode: "mock"`, trace included `get_quote` | Pass |
+| `POST /api/ai/chat` with `{"question":"Use the quote tool to find the current price of AAPL."}` in configured live mode | `200`, live answer with a quote tool trace | `200`, `mode: "live"`, summary and `get_quote` present | Pass |
+| `POST /api/watchlist` with no request body | JSON `400` | HTML `500` | Fail |
+| `GET /api/unknown` | JSON `404` | HTML `404` | Fail |
+| Stop Market, then `POST /api/orders` with a valid order | JSON `503` | JSON `500`, `Failed to create order` | Fail |
 
-Manual app check:
+To reproduce the AI outage, start the gateway, Market, Portfolio, and React in separate terminals with `npm start --prefix backend/api-gateway`, `npm start --prefix backend/market-service`, `npm start --prefix backend/portfolio-service`, and `npm run dev --prefix frontend`. Start AI with `npm start --prefix backend/ai-agent-service` in another terminal, then stop only that terminal with Ctrl+C.
 
-1. Open Trade and select an asset.
-2. Submit a buy or sell order.
-3. Confirm the updated cash and holdings on Portfolio.
-4. Confirm the order appears in History.
-5. Add, edit, and remove an item on Watchlist.
+Chrome checks covered buying AAPL, seeing the new holding and history row, editing and deleting a watchlist item, rendering an AI answer, and continuing to Portfolio after an AI outage. With Market stopped, Trade showed an error and Portfolio showed saved holdings. With Portfolio stopped, History showed an error and Trade still loaded. “Try it out” returned `200` for the health route in each Swagger UI.
 
-## Team contributions
+## Team
 
-- **Huy Le:** AI Agent Service (Groq setup, tool calling, mock mode, guardrails, OpenAPI and Swagger), Binance crypto price stream, wiring the AI service into the gateway and root scripts, AI sections of this README.
-- **Duy Ly:** API Gateway, restructuring the project into services, project layout and documentation structure.
-- **Yusuf Shakhpaz:** Portfolio and Market service split, seed scripts, watchlist feature, architecture diagram.
+| Member | Contributions |
+| --- | --- |
+| Huy Le | Built the Groq agent, read-only tools, mock mode, guardrails, and AI Swagger documentation. Integrated Binance.US crypto quotes and wired the agent into the gateway. |
+| Duy Ly | Set up the API Gateway, routed calls to backend services, and helped split the prototype into service directories, add internal key handling, and organize the OpenAPI docs. |
+| Yusuf Shakhpaz | Worked on the Market and Portfolio split, local seed data, watchlist CRUD, React trade and portfolio workflows, and architecture documentation. |
+
+### AI Assistance
+
+OpenAI Codex audited the clean-checkout setup, updated the README and diagrams, and helped implement JSON error handling, serialized Portfolio writes, AI output validation and timeouts, and the visible tool trace. Codex checked the changes with isolated API and browser runs, including stopped services and live and mock AI. Earlier team-authored implementation and testing credits are listed above. Each member should confirm any additional AI tools used, significant suggestions accepted, how they reviewed them, and which implementation and tests they completed themselves.
+
+### Final Sprint Review
+
+This is the Sprint 3 review draft based on the repository and the December 3 verification, ahead of the December 5–11 sprint.
+
+| Report heading | Review |
+| --- | --- |
+| Team Status | **At risk.** The trading, watchlist, and AI trace workflows passed. Gateway spec coverage and demo deliverables remain open. |
+| Check-in Requested? | Team decision pending. |
+| Sprint Goal | Fix the remaining rubric gaps, verify a clean setup, and record and assemble the final submission. |
+| Service Status | Gateway (Duy) — working and documented, with AI routes pending in its spec. Market (Yusuf, with Huy on Binance.US) — working and documented. Portfolio (Yusuf) — working with serialized writes and service outage handling. AI Agent (Huy) — working in live and mock mode, with tool traces visible in React. |
+| Summary of Progress | Verified clean install and seed, real market and Groq calls, watchlist CRUD, simulated orders, and isolation of all three service outages. Updated README and diagrams. |
+| Backlog Status | Verified core trading, watchlist, portfolio, and assistant workflows. Carried over API documentation and final packaging. Deferred portfolio snapshots and individual logins. |
+| Who Did What | The contribution table records work already in the repository. Add each member's Sprint 3 tasks and commit or PR links at sprint close. |
+| Risks and Challenges | External feeds and Groq availability can affect the live demo. Use mock or stored data during rehearsal and verify the live AI flow before recording. |
+| Next Steps | Run the final grader setup from the README, record the demo, and check the final ZIP and repository access. |
+| Retrospective | Separate services made it possible to verify one outage at a time. The route list drifted from the gateway spec after the AI service was added. Keep the gateway spec and a request check in the same change as new routes. |
+
+Sprint 1 and Sprint 2 status reports are separate Canvas submissions. The team should confirm their submission status and update this review after Sprint 3.
+
+### Challenges and future work
+
+The external feeds and local demo account made it possible to exercise the real trading flow from a fresh setup. Future releases can add user isolation, historical portfolio snapshots, and database transactions across multiple Portfolio Service instances.

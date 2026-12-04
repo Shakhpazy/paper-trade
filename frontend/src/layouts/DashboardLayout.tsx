@@ -36,22 +36,28 @@ export default function DashboardLayout() {
               key={to}
               to={to}
               title={label}
+              aria-label={label}
               className={({ isActive }) =>
                 `flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium md:justify-start ${
                   isActive ? "bg-sidebar-accent" : "text-muted-foreground hover:bg-sidebar-accent"
                 }`
               }
             >
-              <Icon className="size-[18px] shrink-0" />
+              <Icon className="size-[18px] shrink-0" aria-hidden="true" />
               <span className="hidden md:inline">{label}</span>
             </NavLink>
           ))}
         </nav>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-x-hidden">
-        <Outlet />
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="min-w-0 flex-1 overflow-x-hidden">
+          <Outlet />
+        </main>
+        <footer className="border-t px-5 py-3 text-xs text-muted-foreground sm:px-8">
+          Paper Trade · Simulated trades only
+        </footer>
+      </div>
     </div>
   );
 }

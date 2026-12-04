@@ -13,8 +13,8 @@ export default function History() {
         </p>
       </header>
 
-      {isPending && <p className="text-sm text-muted-foreground">Loading transactions...</p>}
-      {isError && <p className="text-sm text-destructive">Failed to load transactions.</p>}
+      {isPending && <p className="text-sm text-muted-foreground" role="status">Loading transactions...</p>}
+      {isError && <p className="text-sm text-destructive" role="alert">Transaction history is temporarily unavailable.</p>}
 
       {!isPending && !isError && transactions.length === 0 && (
         <section className="flex min-h-72 items-center justify-center rounded-2xl border border-dashed bg-card/60 p-8 text-center">

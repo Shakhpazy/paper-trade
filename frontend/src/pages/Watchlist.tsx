@@ -115,7 +115,7 @@ export default function Watchlist() {
       setError("Choose an asset.");
       return;
     }
-    if (Number(targetPrice) <= 0) {
+    if (!Number.isFinite(Number(targetPrice)) || Number(targetPrice) <= 0) {
       setError("Enter a valid target price.");
       return;
     }
@@ -134,7 +134,9 @@ export default function Watchlist() {
   }
 
   function saveEdit(item: WatchlistItem) {
-    if (Number(editValues.targetPrice) <= 0) {
+    setError("");
+    setMessage("");
+    if (!Number.isFinite(Number(editValues.targetPrice)) || Number(editValues.targetPrice) <= 0) {
       setError("Enter a valid target price.");
       return;
     }
@@ -151,12 +153,16 @@ export default function Watchlist() {
         </p>
       </header>
 
+      {assetsQuery.isPriceError && assets.length > 0 && (
+        <p className="mb-5 text-sm text-muted-foreground" role="status">Price updates are unavailable. Showing the last available prices.</p>
+      )}
+
       {(error || message) && (
         <div
           className={`mb-5 rounded-lg border px-4 py-3 text-sm ${
             error ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-primary/30 bg-primary/10"
           }`}
-          role="status"
+          role={error ? "alert" : "status"}
         >
           {error || message}
         </div>
@@ -173,11 +179,11 @@ export default function Watchlist() {
 
           <div className="overflow-hidden rounded-xl border bg-card">
             {watchlistQuery.isPending && (
-              <p className="p-6 text-sm text-muted-foreground">Loading watchlist...</p>
+              <p className="p-6 text-sm text-muted-foreground" role="status">Loading watchlist...</p>
             )}
 
             {watchlistQuery.isError && (
-              <p className="p-6 text-sm text-destructive">{watchlistQuery.error.message}</p>
+              <p className="p-6 text-sm text-destructive" role="alert">{watchlistQuery.error.message}</p>
             )}
 
             {!watchlistQuery.isPending && !watchlistQuery.isError && watchlist.length === 0 && (
@@ -263,7 +269,7 @@ export default function Watchlist() {
                         />
                         <div className="flex justify-end gap-2">
                           <Button type="button" variant="ghost" onClick={() => setEditingId(null)}><X />Cancel</Button>
-                          <Button type="button" onClick={() => saveEdit(item)} disabled={updateMutation.isPending}><Check />Save</Button>
+                          <Button type="button" onClick={() => saveEdit(item)} disabled={updateMutation.isPending}><Check />{updateMutation.isPending ? "Saving..." : "Save"}</Button>
                         </div>
                       </div>
                     ) : isDeleting ? (
@@ -271,7 +277,7 @@ export default function Watchlist() {
                         <p className="text-sm">Remove {item.symbol} from your watchlist?</p>
                         <div className="flex justify-end gap-2">
                           <Button type="button" variant="ghost" onClick={() => setDeleteId(null)}>Cancel</Button>
-                          <Button type="button" variant="destructive" onClick={() => deleteMutation.mutate(item.id)} disabled={deleteMutation.isPending}>Remove</Button>
+                          <Button type="button" variant="destructive" onClick={() => { setError(""); setMessage(""); deleteMutation.mutate(item.id); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? "Removing..." : "Remove"}</Button>
                         </div>
                       </div>
                     ) : (
@@ -292,13 +298,21 @@ export default function Watchlist() {
             <h2 className="font-semibold">Add asset</h2>
           </div>
 
+          {assetsQuery.isPending && <p className="mt-3 text-sm text-muted-foreground" role="status">Loading assets...</p>}
+          {assetsQuery.isError && (
+            <p className="mt-3 text-sm text-destructive" role="alert">Assets are unavailable right now. You can still edit or remove saved items.</p>
+          )}
+          {!assetsQuery.isPending && !assetsQuery.isError && availableAssets.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">No more assets to add.</p>
+          )}
+
           <label htmlFor="watchlist-asset" className="mt-5 block text-sm font-medium">Asset</label>
           <select
             id="watchlist-asset"
             value={assetId}
             onChange={(event) => setAssetId(event.target.value)}
             className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-            disabled={assetsQuery.isPending || createMutation.isPending}
+            disabled={assetsQuery.isPending || assetsQuery.isError || createMutation.isPending}
           >
             <option value="">Select an asset</option>
             {availableAssets.map((asset) => (
@@ -329,7 +343,7 @@ export default function Watchlist() {
             className="mt-2 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
 
-          <Button type="submit" className="mt-4 w-full" disabled={createMutation.isPending || availableAssets.length === 0}>
+          <Button type="submit" className="mt-4 w-full" disabled={assetsQuery.isError || createMutation.isPending || availableAssets.length === 0}>
             {createMutation.isPending ? "Adding..." : "Add to watchlist"}
           </Button>
         </form>

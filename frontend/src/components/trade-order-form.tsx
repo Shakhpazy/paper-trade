@@ -25,6 +25,8 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
 
   async function handleOrder() {
     const orderQuantity = Number(quantity);
+    setMessage("");
+    setError("");
 
     if (!Number.isFinite(orderQuantity) || orderQuantity <= 0) {
       setError("Enter a quantity greater than zero.");
@@ -32,8 +34,6 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
     }
 
     setIsSubmitting(true);
-    setMessage("");
-    setError("");
 
     try {
       await placeOrder({
@@ -118,8 +118,8 @@ export function TradeOrderForm({ asset }: TradeOrderFormProps) {
         <p className="font-semibold">${total.toFixed(2)}</p>
       </div>
 
-      {message && <p className="mb-4 text-sm text-primary">{message}</p>}
-      {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
+      {message && <p className="mb-4 text-sm text-primary" role="status">{message}</p>}
+      {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}
 
       <Button
         type="button"

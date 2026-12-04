@@ -32,5 +32,6 @@ export function useLiveAssets() {
   return {
     ...assetsQuery,
     data,
+    isPriceError: pricesQuery.isError,
   };
 }
