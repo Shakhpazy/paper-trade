@@ -18,6 +18,8 @@ tags:
     description: Simulated buy and sell orders
   - name: Watchlist
     description: Saved assets, targets, and trade notes
+  - name: AI
+    description: Read-only AI assistant that uses Groq and the app's own services
 paths:
   /api/health:
     get:
@@ -37,6 +39,7 @@ paths:
                 services:
                   market: up
                   portfolio: up
+                  ai: up
         "503":
           description: One or more backend services are down.
           content:
@@ -48,6 +51,7 @@ paths:
                 services:
                   market: up
                   portfolio: down
+                  ai: up
   /api/assets:
     get:
       tags: [Market]
@@ -362,6 +366,62 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "502":
           $ref: "#/components/responses/BadGateway"
+  /api/ai/health:
+    get:
+      tags: [AI]
+      summary: Check the AI Agent Service
+      description: Reports whether the AI service is reachable and whether it runs in live or mock mode.
+      operationId: getAiHealth
+      responses:
+        "200":
+          description: The AI Agent Service is up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiHealth"
+              example:
+                status: up
+                service: ai-agent
+                mode: live
+        "502":
+          $ref: "#/components/responses/BadGateway"
+  /api/ai/ask:
+    post:
+      tags: [AI]
+      summary: Ask a short question without tools
+      operationId: askAi
+      requestBody:
+        $ref: "#/components/requestBodies/AiQuestion"
+      responses:
+        "200":
+          $ref: "#/components/responses/AiAnswer"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/AiUnavailable"
+  /api/ai/chat:
+    post:
+      tags: [AI]
+      summary: Ask a question and let the AI call read-only tools
+      description: The AI can call get_quote, get_holdings, and get_transactions through the gateway. It never places orders. The response lists the tools it used.
+      operationId: chatWithTools
+      requestBody:
+        $ref: "#/components/requestBodies/AiQuestion"
+      responses:
+        "200":
+          $ref: "#/components/responses/AiAnswer"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+        "503":
+          $ref: "#/components/responses/AiUnavailable"
 components:
   parameters:
     AssetId:
@@ -388,7 +448,54 @@ components:
         type: string
         format: uuid
       example: 82ef4f68-21a1-4a63-a8b3-b104d4c2bc61
+  requestBodies:
+    AiQuestion:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [question]
+            additionalProperties: false
+            properties:
+              question:
+                type: string
+                minLength: 2
+                maxLength: 500
+                example: What is the current price of BTC?
   schemas:
+    AiHealth:
+      type: object
+      properties:
+        status: { type: string, example: up }
+        service: { type: string, example: ai-agent }
+        mode: { type: string, enum: [live, mock] }
+    AiToolCall:
+      type: object
+      properties:
+        tool: { type: string, example: get_quote }
+        args: { type: object, example: { symbol: BTC } }
+    AiAnswer:
+      type: object
+      required: [mode, summary, key_points, tools_used, toolsUsed, symbols, aiGenerated, disclaimer]
+      properties:
+        mode: { type: string, enum: [live, mock] }
+        summary: { type: string }
+        key_points:
+          type: array
+          items: { type: string }
+        tools_used:
+          type: array
+          items: { type: string }
+        toolsUsed:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiToolCall"
+        symbols:
+          type: array
+          items: { type: string }
+        aiGenerated: { type: boolean }
+        disclaimer: { type: string }
     GatewayHealth:
       type: object
       required: [status, services]
@@ -398,12 +505,15 @@ components:
           enum: [up, degraded]
         services:
           type: object
-          required: [market, portfolio]
+          required: [market, portfolio, ai]
           properties:
             market:
               type: string
               enum: [up, down]
             portfolio:
+              type: string
+              enum: [up, down]
+            ai:
               type: string
               enum: [up, down]
     Asset:
@@ -538,3 +648,25 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             error: The API Gateway could not reach the requested service.
+    TooManyRequests:
+      description: Too many AI questions. Try again in a few minutes.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Too many requests. Try again in a few minutes.
+    AiUnavailable:
+      description: The AI Agent Service is running but the AI provider failed or timed out.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: The assistant is temporarily unavailable. Please try again later.
+    AiAnswer:
+      description: A structured answer with the tools it used.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AiAnswer"
