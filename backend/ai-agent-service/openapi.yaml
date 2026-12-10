@@ -36,8 +36,7 @@ paths:
     get:
       tags: [Health]
       operationId: getAiHealth
-      summary: Service health under the /api/ai prefix
-      security: []
+      summary: Service health under the /api/ai prefix (requires the service key)
       responses:
         '200':
           description: The service is up
@@ -45,6 +44,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+        '401':
+          $ref: '#/components/responses/Error'
   /api/ai/ask:
     post:
       tags: [AI]
@@ -148,8 +149,29 @@ components:
           type: array
           items:
             type: string
+        toolsUsed:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolCall'
+        symbols:
+          type: array
+          items:
+            type: string
+        aiGenerated:
+          type: boolean
+          description: True for live Groq answers and false for mock answers
         disclaimer:
           type: string
+    ToolCall:
+      type: object
+      properties:
+        tool:
+          type: string
+          example: get_quote
+        args:
+          type: object
+          example:
+            symbol: BTC
     Error:
       type: object
       properties:

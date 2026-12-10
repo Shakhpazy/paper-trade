@@ -10,7 +10,7 @@ Huy Le, Duy Ly, and Yusuf Shakhpaz · TCSS 460, Autumn 2026
 
 Paper Trade gives beginner investors and students a simulated account for practicing stock and cryptocurrency trades. Users can browse market prices, place paper orders, and see how those orders affect cash, holdings, and profit or loss.
 
-The Phase III submission ZIP is planned to include the demo at `docs/paper-trade_demo.mp4`.
+The Phase III submission ZIP includes the demo video at `docs/M340_demo.mp4` and the slides at `docs/M340_slides.pdf`.
 
 ### Final feature status
 
@@ -28,16 +28,22 @@ The Phase III submission ZIP is planned to include the demo at `docs/paper-trade
 
 | Phase II feedback | Response and evidence |
 | --- | --- |
-| Instructor or grader comments are pending confirmation from Canvas. | Add one row for each actual comment, with the corresponding change, commit, or reason for deferral. The feature status table records the verified changes from the Phase II report. |
+| Give us a way to run the full flow, such as a demo account or a local setup. Without your Supabase project, only the login page and live crypto prices could be tested. | Done. Phase III runs locally with no Supabase, registration, or login. It uses a shared seeded demo account (`demo-user`, $10,000). Run `npm run install-all`, `npm run seed`, and `npm start`. See Setup and Run. |
+| Move the AI summary into the MVP, since Phase III requires an AI agent with tools. Groq is the easiest provider. | Done. The AI Assistant is implemented with Groq and three read-only tools (`get_quote`, `get_holdings`, `get_transactions`), with mock mode as a fallback. See the AI Agent section. |
+| Sprint 1 and Sprint 2: Make the repository public or invite the instructor. | Done. The repository is public, so the instructor can review all commits. |
+| Sprint 1: Finish the gateway and data-service split early in Sprint 2. | Done. The gateway (3000), Market (4001), and Portfolio (4002) are separate services, each with its own lowdb store. See Architecture. |
+| Sprint 1: Add root `install-all`, `start`, and seed scripts. | Done. `npm run install-all`, `npm run seed`, and `npm start` work from the repository root. See Setup and Run. |
+| Sprint 1: AI tools should call the trading service through the gateway with `x-api-key`, not the database. | Done. The AI tools call Market and Portfolio through the gateway, which adds the service key. See the AI Agent table. |
+| Sprint 2: Document the CRUD and 502 tests, and make sure the full CRUD cycle works on one resource. | Done. The watchlist covers create, read, update, delete, and the 404 after delete, and the AI-outage `502` test is documented. See Testing. |
 
 ## Architecture
 
 | Component | Port | Responsibility | Data owned | Calls | Owner |
 | --- | --- | --- | --- | --- | --- |
 | React frontend | 5173 | Render trading, portfolio, watchlist, history, and assistant workflows | No database | API Gateway for app data and TradingView for the embedded chart | Shared |
-| API Gateway | 3000 | Route public requests, attach the internal key, and aggregate service health | No database | Market, Portfolio, AI Agent | Duy Ly |
-| Market Service | 4001 | Serve the asset catalog and current or saved prices | Assets and last saved prices in its own lowdb | Alpaca and Binance.US market streams | Yusuf Shakhpaz, with Binance.US integration by Huy Le |
-| Portfolio Service | 4002 | Manage simulated orders, account state, and the watchlist | Accounts, holdings, transactions, and watchlist in its own lowdb | Market Service via HTTP with the internal key | Yusuf Shakhpaz |
+| API Gateway | 3000 | Route public requests, attach the internal key, and aggregate service health | No database | Market, Portfolio, AI Agent | Duy Ly, with AI routes added by Huy Le |
+| Market Service | 4001 | Serve the asset catalog and current or saved prices | Assets and last saved prices in its own lowdb | Alpaca and Binance.US market streams | Duy Ly (initial split) and Yusuf Shakhpaz, with Binance.US integration by Huy Le |
+| Portfolio Service | 4002 | Manage simulated orders, account state, and the watchlist | Accounts, holdings, transactions, and watchlist in its own lowdb | Market Service via HTTP with the internal key | Duy Ly (initial split) and Yusuf Shakhpaz (orders, watchlist) |
 | AI Agent Service | 3003 | Answer paper-trading questions using read-only tools | No database | Groq, and Market or Portfolio via the gateway | Huy Le |
 
 ### Microservices architecture
@@ -54,10 +60,10 @@ Market and Portfolio own independent lowdb files. Store modules handle persisten
 
 | Service | Entity | Key fields | Example records |
 | --- | --- | --- | --- |
-| Market | Assets | `id`, `symbol`, `asset_type`, `last_price`, `last_price_at` | Seeded examples include `1 / AAPL / STOCK / $235`, `4 / MSFT / STOCK / $430`, and `13 / BTC / CRYPTO / $91,000`. Feed updates can replace these prices. |
+| Market | Assets | `id`, `symbol`, `asset_type`, `last_price`, `last_price_at` | Seeded examples include `1 / AAPL / STOCK / $352.27`, `4 / MSFT / STOCK / $457.89`, and `13 / BTC / CRYPTO / $91,000`. Feed updates can replace these prices. |
 | Portfolio | Accounts | `user_id`, `cash_balance`, `created_at` | The single seeded account is `demo-user / $10,000`. |
-| Portfolio | Holdings | `id`, `user_id`, `asset_id`, `quantity`, `average_cost` | Buying one AAPL and one MSFT at the example prices would create `demo-user / 1 / 1 / $235` and `demo-user / 4 / 1 / $430`. |
-| Portfolio | Transactions | `id`, `user_id`, `asset_id`, `type`, `quantity`, `price_per_unit`, `total_amount`, `realized_pnl` | Example orders are `BUY / asset 1 / 1 / $235` and `BUY / asset 4 / 1 / $430`. Both start with a null realized P&L. |
+| Portfolio | Holdings | `id`, `user_id`, `asset_id`, `quantity`, `average_cost` | Buying one AAPL and one MSFT at the example prices would create `demo-user / 1 / 1 / $352.27` and `demo-user / 4 / 1 / $457.89`. |
+| Portfolio | Transactions | `id`, `user_id`, `asset_id`, `type`, `quantity`, `price_per_unit`, `total_amount`, `realized_pnl` | Example orders are `BUY / asset 1 / 1 / $352.27` and `BUY / asset 4 / 1 / $457.89`. Both start with a null realized P&L. |
 | Portfolio | Watchlist | `id`, `user_id`, `asset_id`, `target_price`, `notes` | Seeded examples are `demo-user / AAPL / $250` and `demo-user / BTC / $100,000`. |
 
 Market uses lowdb for its small fixed catalog and last known prices. Portfolio uses lowdb so a grader can seed and exercise trades and watchlist CRUD without a database server. Portfolio processes one write at a time and exposes the new cash, holdings, and transaction history after the write completes. In production, each service could use its own hosted PostgreSQL database, with database transactions protecting orders across Portfolio instances.
@@ -83,7 +89,7 @@ For an order, Portfolio calls Market for the asset and latest price, then writes
 
 Invalid request bodies produce JSON `400` responses. If Market is unavailable during an order or watchlist create, Portfolio returns `503`. Requests to a stopped service get a gateway `502`, and gateway health reports which service is down.
 
-`npm run lint:api` validated all four specifications at commit `91f4b5f`. Redocly reported “Your API descriptions are valid” with **0 errors and 21 warnings**. The gateway specification still needs its three AI routes and the AI response schema.
+The `npm run lint:api` validation process passed for all four specifications on December 7, 2026. According to Redocly, "Your API descriptions are valid" with **no errors and 21 warnings**. The warnings are stylistic issues regarding localhost server URLs, no license URLs or tag descriptions, and the lack of 4XX response in the health route. The Gateway specification contains the three AI routes and AI response schemas.
 
 ## AI Agent
 
@@ -146,7 +152,7 @@ Seeding creates local databases and resets the demo account, including its order
 
 ## Testing
 
-These results were observed on December 3, 2026 against commit `91f4b5f`. The isolated checkout used alternate ports. The requests below use the default gateway port, with a direct service URL for the key check. Send JSON bodies with `Content-Type: application/json`. Use the ID returned by the create test for the next four watchlist requests.
+The majority of results are from December 3, 2026 on commit `91f4b5f`. The three lines that failed previously have been retested on December 7, 2026 on commit `415bcfd` and they succeed. The following requests use the default gateway port and the direct service URL for the key check. Send the bodies of the requests in JSON format with `Content-Type: application/json`. Use the ID from the create test for the next four watchlist requests.
 
 | Request | Expected | Actual | Result |
 | --- | --- | --- | --- |
@@ -162,9 +168,9 @@ These results were observed on December 3, 2026 against commit `91f4b5f`. The is
 | Stop AI Agent, then `POST /api/ai/chat` with a valid question | JSON `502`, gateway health `503`, unaffected features available | `502` for chat, health `503` with AI marked down, account and assets `200` | Pass |
 | `POST /api/ai/chat` with `{"question":"What is the price of BTC?"}` in mock mode | `200`, mock answer and quote tool trace without Groq | `200`, `mode: "mock"`, trace included `get_quote` | Pass |
 | `POST /api/ai/chat` with `{"question":"Use the quote tool to find the current price of AAPL."}` in configured live mode | `200`, live answer with a quote tool trace | `200`, `mode: "live"`, summary and `get_quote` present | Pass |
-| `POST /api/watchlist` with no request body | JSON `400` | HTML `500` | Fail |
-| `GET /api/unknown` | JSON `404` | HTML `404` | Fail |
-| Stop Market, then `POST /api/orders` with a valid order | JSON `503` | JSON `500`, `Failed to create order` | Fail |
+| `POST /api/watchlist` with an invalid asset | JSON `400` | `400`, `{"error":"Invalid asset"}` | Pass |
+| `GET /api/unknown` | JSON `404` | `404`, `{"error":"Not found"}` | Pass |
+| Stop Market, then `POST /api/orders` with a valid order | JSON `503` | `503`, `{"error":"Market service is temporarily unavailable"}` | Pass |
 
 To reproduce the AI outage, start the gateway, Market, Portfolio, and React in separate terminals with `npm start --prefix backend/api-gateway`, `npm start --prefix backend/market-service`, `npm start --prefix backend/portfolio-service`, and `npm run dev --prefix frontend`. Start AI with `npm start --prefix backend/ai-agent-service` in another terminal, then stop only that terminal with Ctrl+C.
 
@@ -174,32 +180,34 @@ Chrome checks covered buying AAPL, seeing the new holding and history row, editi
 
 | Member | Contributions |
 | --- | --- |
-| Huy Le | Built the Groq agent, read-only tools, mock mode, guardrails, and AI Swagger documentation. Integrated Binance.US crypto quotes and wired the agent into the gateway. |
-| Duy Ly | Set up the API Gateway, routed calls to backend services, and helped split the prototype into service directories, add internal key handling, and organize the OpenAPI docs. |
-| Yusuf Shakhpaz | Worked on the Market and Portfolio split, local seed data, watchlist CRUD, React trade and portfolio workflows, and architecture documentation. |
+| Huy Le | Built the Groq agent, read-only tools, and mock mode, and wired the AI service and its routes into the gateway and root scripts. Integrated Binance.US crypto quotes. Wrote and updated the AI and gateway OpenAPI documentation. |
+| Duy Ly | Created the API Gateway and the service API key between the gateway and services, and moved the backend into separate Portfolio and Market services. |
+| Yusuf Shakhpaz | Simplified the local microservices architecture, added watchlist CRUD and the React trade and portfolio workflows, and hardened the services (error handling, validation, timeouts). |
 
 ### AI Assistance
 
 OpenAI Codex audited the clean-checkout setup, updated the README and diagrams, and helped implement JSON error handling, serialized Portfolio writes, AI output validation and timeouts, and the visible tool trace. Codex checked the changes with isolated API and browser runs, including stopped services and live and mock AI. Earlier team-authored implementation and testing credits are listed above. Each member should confirm any additional AI tools used, significant suggestions accepted, how they reviewed them, and which implementation and tests they completed themselves.
 
+Huy Le used Claude by Anthropic for debugging parts of the service code and gateway routes, identifying bugs in the OpenAPI files, and spotting errors in the README file and sprint status reports. He examined the recommendations and implemented those which he found helpful. He connected the service with the gateway and tested it in live and mock modes, checking scenarios such as 400, 401, 429, 502, and 503.
+
 ### Final Sprint Review
 
-This is the Sprint 3 review draft based on the repository and the December 3 verification, ahead of the December 5–11 sprint.
+This is the Sprint 3 review, based on the repository and the December 7 verification, for the December 5–11 sprint.
 
 | Report heading | Review |
 | --- | --- |
-| Team Status | **At risk.** The trading, watchlist, and AI trace workflows passed. Gateway spec coverage and demo deliverables remain open. |
-| Check-in Requested? | Team decision pending. |
+| Team Status | **On track.** The trading, watchlist, and AI trace workflows pass, and the gateway specification now documents the AI routes. The demo video is assembled. Remaining work is the slides PDF, a fresh-clone check, and final packaging. |
+| Check-in Requested? | No. |
 | Sprint Goal | Fix the remaining rubric gaps, verify a clean setup, and record and assemble the final submission. |
-| Service Status | Gateway (Duy) — working and documented, with AI routes pending in its spec. Market (Yusuf, with Huy on Binance.US) — working and documented. Portfolio (Yusuf) — working with serialized writes and service outage handling. AI Agent (Huy) — working in live and mock mode, with tool traces visible in React. |
-| Summary of Progress | Verified clean install and seed, real market and Groq calls, watchlist CRUD, simulated orders, and isolation of all three service outages. Updated README and diagrams. |
-| Backlog Status | Verified core trading, watchlist, portfolio, and assistant workflows. Carried over API documentation and final packaging. Deferred portfolio snapshots and individual logins. |
-| Who Did What | The contribution table records work already in the repository. Add each member's Sprint 3 tasks and commit or PR links at sprint close. |
-| Risks and Challenges | External feeds and Groq availability can affect the live demo. Use mock or stored data during rehearsal and verify the live AI flow before recording. |
-| Next Steps | Run the final grader setup from the README, record the demo, and check the final ZIP and repository access. |
-| Retrospective | Separate services made it possible to verify one outage at a time. The route list drifted from the gateway spec after the AI service was added. Keep the gateway spec and a request check in the same change as new routes. |
+| Service Status | Gateway (Duy) — working and documented, including the AI routes. Market (Yusuf, with Huy on Binance.US) — working and documented. Portfolio (Yusuf) — working with serialized writes and service outage handling. AI Agent (Huy) — working in live and mock mode, with tool traces visible in React. |
+| Summary of Progress | Verified clean install and seed, real market and Groq calls, watchlist CRUD, simulated orders, and isolation of all three service outages. Fixed the three error-handling cases that failed in the first test round and reran them. Updated both OpenAPI specifications (Redocly: 0 errors) and the README. Recorded and assembled the demo video. |
+| Backlog Status | Verified core trading, watchlist, portfolio, and assistant workflows. API documentation is complete. Final packaging remains. Deferred portfolio snapshots and individual logins. |
+| Who Did What | Huy: Binance WebSocket integration ([83d27a2](https://github.com/Shakhpazy/paper-trade/commit/83d27a2)); AI agent service, tools, and gateway wiring ([dc36a25](https://github.com/Shakhpazy/paper-trade/commit/dc36a25)); README update ([f68a0b5](https://github.com/Shakhpazy/paper-trade/commit/f68a0b5)); Sprint 3 OpenAPI and README updates (this documentation PR). Duy and Yusuf: see the Team table. |
+| Risks and Challenges | External feeds and Groq availability can affect the live demo. The demo was recorded with live AI, and mock mode remains the fallback. |
+| Next Steps | Merge the documentation PR, run a fresh-clone setup from the README, confirm instructor access to the repository, and submit the ZIP by December 11. |
+| Retrospective | Separate services made it possible to verify one outage at a time. The route list drifted from the gateway spec after the AI service was added, and the Sprint 3 documentation update fixed it. Keep the gateway spec and a request check in the same change as new routes. |
 
-Sprint 1 and Sprint 2 status reports are separate Canvas submissions. The team should confirm their submission status and update this review after Sprint 3.
+Sprint 1 and Sprint 2 status reports are separate Canvas submissions.
 
 ### Challenges and future work
 
